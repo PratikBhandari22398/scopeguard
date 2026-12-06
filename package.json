@@ -17,7 +17,7 @@
     "validate:project": "tsx scripts/validate-project.ts"
   },
   "dependencies": {
-    "@hookform/resolvers": "^7.0.12",
+    "@hookform/resolvers": "5.2.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "class-variance-authority": "^0.7.1",
