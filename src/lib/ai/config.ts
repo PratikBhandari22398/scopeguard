@@ -8,19 +8,30 @@ export interface ModelRoutingProfile {
 }
 
 export interface AIConfiguration {
-  provider: 'openrouter' | 'mock';
+  provider: 'gemini' | 'openrouter' | 'mock';
   openRouterBaseUrl: string;
+  geminiModel: string;
+  geminiApiKeyConfigured: boolean;
+  openRouterApiKeyConfigured: boolean;
   defaultModel: string | undefined;
   apiKeyConfigured: boolean;
   routingProfiles: Record<AICapability, ModelRoutingProfile>;
 }
 
 export function getAIConfiguration(): AIConfiguration {
+  const geminiConfigured = Boolean(process.env.GEMINI_API_KEY?.trim());
+  const openRouterConfigured = Boolean(process.env.OPENROUTER_API_KEY?.trim());
+  const geminiModel = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
+  const openRouterModel = process.env.OPENROUTER_MODEL?.trim() || undefined;
+
   return {
-    provider: process.env.OPENROUTER_API_KEY ? 'openrouter' : 'mock',
+    provider: geminiConfigured ? 'gemini' : openRouterConfigured ? 'openrouter' : 'mock',
     openRouterBaseUrl: 'https://openrouter.ai/api/v1',
-    defaultModel: process.env.OPENROUTER_MODEL || undefined,
-    apiKeyConfigured: Boolean(process.env.OPENROUTER_API_KEY),
+    geminiModel,
+    geminiApiKeyConfigured: geminiConfigured,
+    openRouterApiKeyConfigured: openRouterConfigured,
+    defaultModel: geminiConfigured ? geminiModel : openRouterModel,
+    apiKeyConfigured: geminiConfigured || openRouterConfigured,
     routingProfiles: {
       meeting_summarization: {
         capability: 'meeting_summarization',

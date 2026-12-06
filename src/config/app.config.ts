@@ -21,13 +21,17 @@ export interface NavItemConfig {
 export const APP_CONFIG = {
   name: 'ScopeGuard',
   tagline: "Your project's memory. Your scope's protection.",
+  team: 'DUO',
   version: '0.1.0',
   category: 'AI-Powered Project Scope Intelligence Platform',
   uploadLimits: {
     maxTranscriptBytes: 5 * 1024 * 1024, // 5 MB
+    maxDocumentBytes: 10 * 1024 * 1024, // 10 MB
     maxAudioBytes: 50 * 1024 * 1024, // 50 MB
     allowedTranscriptExtensions: ['.txt', '.md', '.vtt', '.srt', '.json'] as const,
+    allowedDocumentExtensions: ['.pdf', '.docx'] as const,
     allowedAudioExtensions: ['.mp3', '.wav', '.m4a', '.webm'] as const,
+    storageBucket: 'meeting-sources',
   },
 } as const;
 
@@ -50,15 +54,15 @@ export const DASHBOARD_NAV_ITEMS: NavItemConfig[] = [
     label: 'Meetings',
     href: '/meetings',
     iconName: 'MessagesSquare',
-    status: 'scaffolded',
-    description: 'Transcript uploads and meeting intelligence pipeline preview.',
+    status: 'implemented',
+    description: 'Meeting management and multi-format transcript ingestion.',
   },
   {
     label: 'Requirements',
     href: '/requirements',
     iconName: 'ListChecks',
-    status: 'scaffolded',
-    description: 'Structured requirement registry with evidence & review separation.',
+    status: 'implemented',
+    description: 'Gemini-extracted requirements with verbatim evidence and human review.',
   },
   {
     label: 'Decision Memory',

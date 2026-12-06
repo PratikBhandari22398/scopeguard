@@ -1,4 +1,6 @@
-# Git Workflow
+# Git Workflow (Team DUO)
+
+ScopeGuard is built collaboratively by two developers (`Team: DUO`) through GitHub Pull Requests. Repository permissions and collaborator invitations are managed manually by the repository owner.
 
 ## Branch Conventions
 

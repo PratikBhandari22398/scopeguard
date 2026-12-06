@@ -5,7 +5,8 @@
 | `profiles`                | Mirror of `auth.users` identity            | PK `id` references `auth.users(id)`                                                                         |
 | `organizations`           | Multi-tenant workspace boundary            | Unique `slug`                                                                                               |
 | `organization_members`    | User membership & role                     | `org_member_role`: `owner`, `admin`, `member`, `viewer`                                                     |
-| `projects`                | Client engagement container                | `project_status`: `active`, `paused`, `completed`, `archived`                                               |
+| `projects`                | Client engagement container                | `project_status`: `active`, `paused`, `completed`, `archived`; `deleted_at` soft delete                     |
+| `project_members`         | Project-level role assignment              | `project_member_role`: `lead`, `editor`, `viewer`; unique `(project_id, user_id)`                           |
 | `project_sources`         | Configured transcript/meeting inputs       | `project_source_type`                                                                                       |
 | `meetings`                | Uploaded/processed meeting records         | `meeting_status`                                                                                            |
 | `requirements`            | Extracted or authored requirements         | `requirement_status`, `evidence_availability`, `approval_status`                                            |

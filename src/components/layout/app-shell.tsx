@@ -4,18 +4,35 @@ import * as React from 'react';
 import { Sidebar } from './sidebar';
 import { Topbar } from './topbar';
 import { MobileNavDrawer } from './mobile-nav-drawer';
+import type {
+  OrganizationMembershipSummary,
+  UserProfileSummary,
+} from '@/lib/auth/session';
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  user,
+  memberships,
+  activeOrganization,
+}: {
+  children: React.ReactNode;
+  user: UserProfileSummary;
+  memberships: OrganizationMembershipSummary[];
+  activeOrganization: OrganizationMembershipSummary;
+}) {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
 
   return (
     <div className="flex min-h-dvh bg-canvas text-charcoal">
-      <Sidebar />
+      <Sidebar activeOrganization={activeOrganization} />
       <MobileNavDrawer open={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar
           mobileMenuOpen={mobileMenuOpen}
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          user={user}
+          memberships={memberships}
+          activeOrganization={activeOrganization}
         />
         <main
           id="main-content"

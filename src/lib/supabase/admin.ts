@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Database } from '@/types/database';
 import { assertServerRuntime } from '@/lib/security/env';
+import type { Database } from './types';
 
 /**
  * Server-only privileged Supabase client using SUPABASE_SERVICE_ROLE_KEY.

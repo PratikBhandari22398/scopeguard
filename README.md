@@ -2,7 +2,7 @@
 
 > **"Your project's memory. Your scope's protection."**
 
-ScopeGuard is an **AI-Powered Project Scope Intelligence Platform** that transforms unstructured client conversations into structured project requirements, maintains persistent project memory, tracks decisions and evidence, and identifies scope changes against an approved project baseline.
+ScopeGuard is an **AI-Powered Project Scope Intelligence Platform** built by **Team DUO** (2 developers) that transforms unstructured client conversations into structured project requirements, maintains persistent project memory, tracks decisions and evidence, and identifies scope changes against an approved project baseline.
 
 ---
 
@@ -62,8 +62,9 @@ scopeguard/
 └── src/
     ├── app/                  # App Router pages ((auth), (dashboard), api/)
     ├── components/           # UI primitives, shell layout, domain preview views
-    ├── config/               # app.config.ts
-    ├── features/             # 12 independent feature module boundaries
+    ├── config/               # app.config.ts (brand, Team DUO, nav items, upload limits)
+    ├── features/             # 13 independent feature module boundaries
+    ├── hooks/                # Reusable React hooks (useDebounce, useDisclosure)
     ├── lib/                  # supabase/, ai/, transcription/, validations/, security/, data/
     ├── repositories/         # Data access interfaces & Supabase repository stubs
     ├── services/             # Application services
@@ -115,6 +116,9 @@ See [docs/development/two-developer-workflow.md](docs/development/two-developer-
 
 ---
 
-## Roadmap
+## Documentation & Roadmap
 
-See [docs/development/development-roadmap.md](docs/development/development-roadmap.md) for Phases 1 through 9.
+- [Architecture Overview](docs/architecture/overview.md) & [Folder Structure](docs/architecture/folder-structure.md)
+- [Development Setup](docs/development/setup.md) & [Git Workflow](docs/development/git-workflow.md)
+- [Security Baseline](docs/security/security-baseline.md)
+- [Roadmap](docs/roadmap.md) & [Detailed Development Roadmap](docs/development/development-roadmap.md)

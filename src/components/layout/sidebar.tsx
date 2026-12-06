@@ -4,10 +4,15 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ShieldCheck } from 'lucide-react';
 import { APP_CONFIG, DASHBOARD_NAV_ITEMS } from '@/config/app.config';
+import type { OrganizationMembershipSummary } from '@/lib/auth/session';
 import { cn } from '@/lib/utils/cn';
 import { NAV_ICON_MAP } from './nav-icons';
 
-export function Sidebar() {
+export function Sidebar({
+  activeOrganization,
+}: {
+  activeOrganization: OrganizationMembershipSummary;
+}) {
   const pathname = usePathname();
 
   return (
@@ -40,7 +45,7 @@ export function Sidebar() {
                   className={cn(
                     'flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                     isActive
-                      ? 'bg-ivory text-charcoal border border-beige'
+                      ? 'border border-beige bg-ivory text-charcoal'
                       : 'text-graphite hover:bg-ivory/70 hover:text-charcoal',
                   )}
                 >
@@ -61,9 +66,11 @@ export function Sidebar() {
 
       <div className="border-t border-beige p-4">
         <div className="rounded-lg border border-beige bg-ivory/70 p-3">
-          <p className="text-xs font-medium text-charcoal">Foundation Build v0.1</p>
-          <p className="mt-0.5 text-xs text-muted">
-            Demo preview · Auth &amp; AI pending Phase 2–4
+          <p className="truncate text-xs font-medium text-charcoal">
+            {activeOrganization.name}
+          </p>
+          <p className="mt-0.5 text-xs capitalize text-muted">
+            Role: {activeOrganization.role}
           </p>
         </div>
       </div>

@@ -18,7 +18,7 @@ export class OpenRouterAIProvider implements AIProvider {
 
   isConfigured(): boolean {
     const config = getAIConfiguration();
-    return Boolean(config.apiKeyConfigured && config.defaultModel);
+    return Boolean(config.openRouterApiKeyConfigured && process.env.OPENROUTER_MODEL);
   }
 
   async completeStructured<TOutput>(
@@ -28,9 +28,9 @@ export class OpenRouterAIProvider implements AIProvider {
     assertServerRuntime('OpenRouterAIProvider');
 
     const config = getAIConfiguration();
-    const model = request.model ?? config.defaultModel;
+    const model = request.model ?? process.env.OPENROUTER_MODEL;
 
-    if (!config.apiKeyConfigured || !model) {
+    if (!config.openRouterApiKeyConfigured || !model) {
       throw new AIProviderError(
         'NOT_CONFIGURED',
         this.id,

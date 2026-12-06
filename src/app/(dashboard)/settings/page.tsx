@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
-import { Building2, Cpu, KeyRound, Plug, Shield } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowRight, Building2, Cpu, KeyRound, Plug, Shield, Users } from 'lucide-react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -9,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { getServerAuthContext } from '@/lib/auth/session';
 import { getEnvReadiness } from '@/lib/security/env';
 
 export const metadata: Metadata = {
@@ -17,16 +20,17 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-export default function SettingsPage() {
+export default async function SettingsPage() {
   const readiness = getEnvReadiness();
+  const auth = await getServerAuthContext();
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Workspace Settings"
-        description="Configuration overview for account, organization, OpenRouter AI gateway, external integrations, and security."
-        status="scaffolded"
-        statusLabel="Configuration Placeholders"
+        description="Manage your personal profile, organization team, OpenRouter AI gateway, integrations, and security."
+        status="implemented"
+        statusLabel="Auth & Org Active"
       />
 
       <div className="grid gap-5 lg:grid-cols-2">
@@ -35,20 +39,28 @@ export default function SettingsPage() {
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2">
                 <KeyRound className="h-4 w-4 text-olive" aria-hidden="true" />
-                Account Settings
+                Account &amp; Profile
               </CardTitle>
-              <Badge tone="beige">Planned · Phase 2</Badge>
+              <Badge tone="sage">Connected</Badge>
             </div>
             <CardDescription>
-              Supabase Auth profile management and session controls.
+              Supabase Auth session and personal profile settings.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2 pt-4 text-sm text-graphite">
-            <p>Authentication status: Not connected (demo workspace mode).</p>
-            <p className="text-xs text-muted">
-              Supabase client configured:{' '}
-              {readiness.supabaseConfigured ? 'Yes (env present)' : 'No (env missing)'}
+          <CardContent className="space-y-3 pt-4 text-sm text-graphite">
+            <p>
+              Signed in as:{' '}
+              <span className="font-medium text-charcoal">
+                {auth.user?.fullName || auth.user?.email}
+              </span>
             </p>
+            <p className="text-xs text-muted">{auth.user?.email}</p>
+            <Link href="/settings/profile" className="inline-block">
+              <Button variant="outline" size="sm">
+                Edit Profile
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+            </Link>
           </CardContent>
         </Card>
 
@@ -56,20 +68,33 @@ export default function SettingsPage() {
           <CardHeader className="border-b border-beige">
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2">
-                <Building2 className="h-4 w-4 text-olive" aria-hidden="true" />
-                Organization Settings
+                <Users className="h-4 w-4 text-olive" aria-hidden="true" />
+                Organization &amp; Team
               </CardTitle>
-              <Badge tone="beige">Planned · Phase 2</Badge>
+              <Badge tone="sage" className="capitalize">
+                {auth.activeOrganization?.role ?? 'member'}
+              </Badge>
             </div>
             <CardDescription>
-              Multi-member workspace access, roles, and project ownership.
+              Multi-member workspace access, roles, and invitations.
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-2 pt-4 text-sm text-graphite">
-            <p>Organization isolation enforced via PostgreSQL RLS policies.</p>
-            <p className="text-xs text-muted">
-              Member invitations and role management activate after Phase 2 migrations.
+          <CardContent className="space-y-3 pt-4 text-sm text-graphite">
+            <p className="flex items-center gap-2">
+              <Building2 className="h-4 w-4 text-olive" aria-hidden="true" />
+              <span className="font-medium text-charcoal">
+                {auth.activeOrganization?.name}
+              </span>
             </p>
+            <p className="text-xs text-muted">
+              Slug: <code className="font-mono">{auth.activeOrganization?.slug}</code>
+            </p>
+            <Link href="/settings/team" className="inline-block">
+              <Button variant="outline" size="sm">
+                Manage Team &amp; Invitations
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+            </Link>
           </CardContent>
         </Card>
 
@@ -114,7 +139,7 @@ export default function SettingsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2 pt-4 text-sm text-graphite">
-            <p>Google Meet live capture: Not connected (scheduled Phase 9).</p>
+            <p>Google Meet live capture: Not connected (scheduled later phase).</p>
             <p className="text-xs text-muted">
               Whisper API configured:{' '}
               {readiness.whisperConfigured ? 'Yes (adapter ready)' : 'No'}
@@ -132,21 +157,22 @@ export default function SettingsPage() {
               <Badge tone="sage">Active Baseline</Badge>
             </div>
             <CardDescription>
-              Core security controls baked into the Phase 1 foundation.
+              Row Level Security, hashed invitation tokens, and server-only credentials.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3 pt-4 text-sm text-graphite sm:grid-cols-2">
             <div className="rounded-lg border border-beige bg-canvas p-3">
-              <p className="font-medium text-charcoal">Server-Only Secrets</p>
+              <p className="font-medium text-charcoal">Server-Verified Org Context</p>
               <p className="mt-1 text-xs text-muted">
-                Service-role and AI keys are blocked from browser execution via runtime
-                guards.
+                Active organization switching and role checks are verified against
+                PostgreSQL membership records on the server.
               </p>
             </div>
             <div className="rounded-lg border border-beige bg-canvas p-3">
-              <p className="font-medium text-charcoal">Untrusted AI Outputs</p>
+              <p className="font-medium text-charcoal">Hashed Invitation Tokens</p>
               <p className="mt-1 text-xs text-muted">
-                All AI payloads must pass Zod schemas before entering application state.
+                Invitation tokens are SHA-256 hashed before storage and expire after 7
+                days.
               </p>
             </div>
           </CardContent>

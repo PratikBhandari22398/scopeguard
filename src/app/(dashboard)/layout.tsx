@@ -1,5 +1,31 @@
+import { redirect } from 'next/navigation';
 import { AppShell } from '@/components/layout/app-shell';
+import { getServerAuthContext } from '@/lib/auth/session';
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  return <AppShell>{children}</AppShell>;
+export const dynamic = 'force-dynamic';
+
+export default async function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const auth = await getServerAuthContext();
+
+  if (!auth.configured || !auth.user) {
+    redirect('/login');
+  }
+
+  if (!auth.activeOrganization || auth.memberships.length === 0) {
+    redirect('/onboarding');
+  }
+
+  return (
+    <AppShell
+      user={auth.user}
+      memberships={auth.memberships}
+      activeOrganization={auth.activeOrganization}
+    >
+      {children}
+    </AppShell>
+  );
 }

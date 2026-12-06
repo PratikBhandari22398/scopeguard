@@ -31,113 +31,152 @@
 
 ## 2. `GET /api/projects`
 
-- **Purpose**: List projects belonging to the authenticated user's organization.
+- **Purpose**: List projects belonging to the authenticated user's active organization with search, status filtering, sorting, and pagination.
 - **Method**: `GET`
-- **Request**: Query filters (`status`, `search`) planned for Phase 2.
-- **Response (Phase 2)**: `{ "projects": Project[] }`
-- **Validation**: Query filter validation via Zod (Phase 2).
-- **Authentication**: Required (Supabase Auth session + org membership).
-- **Errors**: `401 Unauthorized`, `501 Not Implemented` (current foundation).
-- **Status**: **Scaffolded** (returns `501 Not Implemented`).
+- **Request**: Query parameters (`search`, `status`, `sortBy` = `updated_at` | `created_at` | `expected_deadline`, `page`, `pageSize`, `includeArchived`).
+- **Response (`200 OK`)**: `{ "items": Project[], "total": number, "page": number, "pageSize": number, "totalPages": number }`.
+- **Validation**: `projectListQuerySchema` (Zod).
+- **Authentication**: Required (`requireActiveOrgApiAuth` — Supabase Auth session + active org membership).
+- **Errors**: `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `503 Service Unavailable` (if Supabase is not configured).
+- **Status**: **Implemented (Step 4)**.
 
 ---
 
 ## 3. `POST /api/projects`
 
-- **Purpose**: Create a new project inside the user's organization.
+- **Purpose**: Create a new project inside the user's active organization and assign initial project lead/members.
 - **Method**: `POST`
 - **Request**:
   ```json
   {
     "name": "Northstar Client Portal",
     "clientName": "Northstar Logistics",
+    "clientContactEmail": "pm@northstar.example",
     "description": "Optional summary",
-    "status": "active"
+    "projectType": "web_app",
+    "status": "planning",
+    "priority": "high",
+    "startDate": "2026-12-10",
+    "expectedDeadline": "2027-03-15",
+    "estimatedBudget": 45000,
+    "currency": "USD",
+    "ownerUserId": "<org-member-uuid>",
+    "assignedMemberIds": ["<org-member-uuid>"],
+    "goals": "Deliver Phase 1 client portal with baseline governance",
+    "notes": "Weekly client sync every Tuesday"
   }
   ```
-- **Response (Phase 2)**: `201 Created` with `{ "project": Project }`.
-- **Validation**: `createProjectSchema` (`name` 2-120 chars, `clientName` 2-120 chars, `status` enum).
-- **Authentication**: Required (Phase 2).
-- **Errors**: `400 Bad Request` (`INVALID_JSON` or `VALIDATION_ERROR`), `401 Unauthorized` (Phase 2), `501 Not Implemented` (current foundation).
-- **Status**: **Scaffolded** (validates input with Zod, returns `501 Not Implemented`).
+- **Response (`201 Created`)**: `{ "project": Project }`.
+- **Validation**: `createProjectSchema` (enforces required fields, valid enums, optional email, non-negative budget, and `expectedDeadline >= startDate`).
+- **Authentication**: Required (`requireActiveOrgApiAuth`; org `viewer` role blocked with `403`).
+- **Errors**: `400 Bad Request` (`INVALID_JSON`, `VALIDATION_ERROR`, or invalid cross-org member), `401 Unauthorized`, `403 Forbidden`, `503 Service Unavailable`.
+- **Status**: **Implemented (Step 4)**.
 
 ---
 
 ## 4. `GET /api/projects/[projectId]`
 
-- **Purpose**: Retrieve a single project by UUID.
+- **Purpose**: Retrieve a single project by UUID within the active organization, including hydrated assigned members.
 - **Method**: `GET`
 - **Request**: Path param `projectId` (UUID).
-- **Response (Phase 2)**: `200 OK` with `{ "project": Project }`.
+- **Response (`200 OK`)**: `{ "project": Project }`.
 - **Validation**: `projectIdParamSchema` (`z.string().uuid()`).
-- **Authentication**: Required (Phase 2).
-- **Errors**: `400 Bad Request` on invalid UUID, `404 Not Found` (Phase 2), `501 Not Implemented` (current foundation).
-- **Status**: **Scaffolded** (validates UUID, returns `501 Not Implemented`).
+- **Authentication**: Required (`requireActiveOrgApiAuth`).
+- **Errors**: `400 Bad Request`, `401 Unauthorized`, `404 Not Found` (not found or belongs to another organization), `503 Service Unavailable`.
+- **Status**: **Implemented (Step 4)**.
 
 ---
 
 ## 5. `PATCH /api/projects/[projectId]`
 
-- **Purpose**: Update project metadata or status.
+- **Purpose**: Update project metadata, owner, or status (with lifecycle transition validation and admin-only archive/restore/owner reassignment).
 - **Method**: `PATCH`
-- **Request**: `{ "name"?: string, "clientName"?: string, "description"?: string | null, "status"?: ProjectStatus }`.
-- **Response (Phase 2)**: `200 OK` with `{ "project": Project }`.
+- **Request**: Partial `updateProjectSchema` fields (`name`, `clientName`, `clientContactEmail`, `description`, `projectType`, `status`, `priority`, `startDate`, `expectedDeadline`, `estimatedBudget`, `currency`, `ownerUserId`, `goals`, `notes`, `progressPercent`).
+- **Response (`200 OK`)**: `{ "project": Project }`.
 - **Validation**: `projectIdParamSchema` + `updateProjectSchema` (requires at least one field).
-- **Authentication**: Required (Phase 2).
-- **Errors**: `400 Bad Request`, `401 Unauthorized` (Phase 2), `501 Not Implemented` (current foundation).
-- **Status**: **Scaffolded** (validates params & body, returns `501 Not Implemented`).
+- **Authentication**: Required (`requireActiveOrgApiAuth` + project edit/admin role checks).
+- **Errors**: `400 Bad Request` (validation or invalid status transition), `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `503 Service Unavailable`.
+- **Status**: **Implemented (Step 4)**.
 
 ---
 
-## 6. `GET /api/meetings`
+## 5b. `DELETE /api/projects/[projectId]`
 
-- **Purpose**: List meetings for a project.
-- **Method**: `GET`
-- **Request**: Query param `projectId` (Phase 3).
-- **Response (Phase 3)**: `{ "meetings": Meeting[] }`.
-- **Validation**: `projectId` UUID validation (Phase 3).
-- **Authentication**: Required (Phase 3).
-- **Errors**: `401 Unauthorized`, `501 Not Implemented` (current foundation).
-- **Status**: **Scaffolded**.
-
----
-
-## 7. `POST /api/meetings`
-
-- **Purpose**: Create a meeting record for a project.
-- **Method**: `POST`
-- **Request**: `{ "projectId": uuid, "title": string, "heldAt"?: isoDatetime, "sourceType"?: ProjectSourceType, "participants"?: string[], "transcriptText"?: string }`.
-- **Response (Phase 3)**: `201 Created` with `{ "meeting": Meeting }`.
-- **Validation**: `createMeetingSchema`.
-- **Authentication**: Required (Phase 3).
-- **Errors**: `400 Bad Request`, `501 Not Implemented` (current foundation).
-- **Status**: **Scaffolded**.
+- **Purpose**: Permanently delete a project only when it has no dependent meeting, requirement, decision, or scope history (`409 Conflict` if history exists — recommends archiving instead).
+- **Method**: `DELETE`
+- **Request**: Path param `projectId` (UUID).
+- **Response (`200 OK`)**: `{ "mode": "deleted" }`.
+- **Authentication**: Required (org `owner`/`admin` or project `lead`/creator).
+- **Errors**: `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `409 Conflict`, `503 Service Unavailable`.
+- **Status**: **Implemented (Step 4)**.
 
 ---
 
-## 8. `POST /api/meetings/upload`
+## 5c. `GET / POST / DELETE /api/projects/[projectId]/members`
 
-- **Purpose**: Upload and sanitize a meeting transcript payload for storage & processing.
-- **Method**: `POST`
-- **Request**: `{ "projectId": uuid, "meetingTitle": string, "transcriptText": string (20..250000 chars), "participants"?: string[] }`.
-- **Response (Phase 3)**: `202 Accepted` with `{ "meeting": Meeting, "jobStatus": "queued" }`.
-- **Validation**: `uploadMeetingTranscriptSchema` + `validateMeetingUploadFile()` limits for file uploads.
-- **Authentication**: Required (Phase 3).
-- **Errors**: `400 Bad Request`, `413 Payload Too Large` (Phase 3), `501 Not Implemented` (current foundation).
-- **Status**: **Scaffolded**.
+- **Purpose**: List, assign/update (`lead` | `editor` | `viewer`), or remove project team members (verifying active organization membership and protecting current project owner from removal).
+- **Authentication**: Required (`GET`: org member; `POST`/`DELETE`: org `owner`/`admin` or project `lead`).
+- **Errors**: `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+- **Status**: **Implemented (Step 4)**.
 
 ---
 
-## 9. `GET /api/requirements`
+## 6. `GET / POST /api/projects/[projectId]/meetings`
 
-- **Purpose**: List extracted and manual requirements with governance status fields.
-- **Method**: `GET`
-- **Request**: Query filters `projectId`, `status`, `category` (Phase 4).
-- **Response (Phase 4)**: `{ "requirements": Requirement[] }`.
-- **Validation**: UUID and enum query checks (Phase 4).
-- **Authentication**: Required (Phase 4).
-- **Errors**: `401 Unauthorized`, `501 Not Implemented` (current foundation).
-- **Status**: **Scaffolded**.
+- **Purpose**: List meetings for an authorized project (`search`, `processingStatus`, `dateFrom`, `dateTo`, `sort`, `page`, `pageSize`) or create a new meeting (optionally ingesting initial pasted transcript text).
+- **Authentication**: Required (`requireActiveOrgApiAuth` + project read/write access; viewers blocked from creation with `403`).
+- **Errors**: `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found` (cross-org or missing project).
+- **Status**: **Implemented (Step 5)**.
+
+---
+
+## 7. `GET / PATCH / DELETE /api/meetings/[meetingId]`
+
+- **Purpose**: Fetch single meeting details with sources, edit meeting metadata (`title`, `meetingDate`, `duration`, `platform`, `description`, `participants`, `sourceType`), or delete a meeting (admin/owner/project lead only; cleans up private storage objects).
+- **Authentication**: Required (`requireActiveOrgApiAuth` + project role checks).
+- **Errors**: `400 Bad Request`, `401 Unauthorized`, `403 Forbidden`, `404 Not Found`.
+- **Status**: **Implemented (Step 5)**.
+
+---
+
+## 8. `GET / POST /api/meetings/[meetingId]/transcript` & `GET / POST /api/meetings/[meetingId]/sources`
+
+- **Purpose**:
+  - `GET /api/meetings/[meetingId]/transcript`: Retrieve normalized transcript text, parsed speaker/timestamp segments, transcript metadata, processing state, and source records.
+  - `POST /api/meetings/[meetingId]/transcript`: Paste/normalize transcript text (`action: "paste"`) or retry extraction from an existing stored source (`action: "retry"`).
+  - `POST /api/meetings/[meetingId]/sources`: Upload `multipart/form-data` source file (`.txt`, `.vtt`, `.srt`, `.pdf`, `.docx`, or staged `.mp3`/`.wav`/`.m4a`/`.webm`), store privately in `meeting-sources` (`<orgId>/<projectId>/<meetingId>/...`), extract & normalize text server-side.
+  - `GET /api/meetings/[meetingId]/sources?sourceId=...`: List source records or generate an authorized 120-second signed download URL.
+- **Errors**: `400 Bad Request` (invalid MIME/size/extension/signature), `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `422 Unprocessable Entity` (extraction/parse failure, persisting `processing_status: "failed"`).
+- **Status**: **Implemented (Step 5)**.
+
+---
+
+## 9. `GET /api/requirements` & `GET /api/projects/[projectId]/requirements`
+
+- **Purpose**: List organization-wide or project-scoped extracted requirements with 16-category filters, human review status filters, AI signal filters, search, sorting, pagination, and live dashboard metric counts.
+- **Authentication**: Required (`requireActiveOrgApiAuth` + project read access).
+- **Errors**: `400 Bad Request`, `401 Unauthorized`, `404 Not Found`.
+- **Status**: **Implemented (Step 6)**.
+
+---
+
+## 9b. `POST / GET /api/meetings/[meetingId]/analyze`
+
+- **Purpose**: Execute server-side Gemini AI extraction (`@google/genai` Interactions API) against a completed meeting transcript with chunking, verbatim evidence verification, contradiction detection, deduplication, and `ai_extraction_runs` tracking (`GET` lists extraction runs for the meeting).
+- **Authentication**: Required (`requireActiveOrgApiAuth` + non-viewer write RBAC + sliding-window rate limit).
+- **Errors**: `400 Bad Request` (unprocessed/empty transcript), `401 Unauthorized`, `403 Forbidden`, `404 Not Found`, `409 Conflict` (run already in progress), `422 Unprocessable Entity`, `429 Too Many Requests`, `502`/`503`/`504` (safe sanitized provider errors).
+- **Status**: **Implemented (Step 6)**.
+
+---
+
+## 9c. `GET / PATCH /api/requirements/[requirementId]`, `POST /review`, & `GET /evidence`
+
+- **Purpose**:
+  - `GET /api/requirements/[requirementId]`: Fetch full requirement detail, immutable original AI fields, verbatim evidence quotes, and audit review trail.
+  - `PATCH /api/requirements/[requirementId]`: Edit title/description/category/reviewNotes while preserving immutable original AI extraction fields and logging description edit audit entries.
+  - `POST /api/requirements/[requirementId]/review`: Record internal reviewer action (`confirm` | `reject` | `mark_unclear` | `reset_pending`), notes, and optional edited description while keeping stakeholder approval separate.
+  - `GET /api/requirements/[requirementId]/evidence`: Retrieve ordered verbatim evidence quotes with speaker/timestamp/verification metadata.
+- **Status**: **Implemented (Step 6)**.
 
 ---
 

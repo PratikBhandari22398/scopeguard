@@ -1,0 +1,204 @@
+'use client';
+
+import * as React from 'react';
+import { useRouter } from 'next/navigation';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Building2, Loader2 } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
+import {
+  createOrganizationSchema,
+  type CreateOrganizationInput,
+} from '@/lib/validations/organization';
+
+function toSlug(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+}
+
+export function OnboardingForm({ userEmail }: { userEmail: string }) {
+  const router = useRouter();
+  const [serverError, setServerError] = React.useState<string | null>(null);
+  const [slugEditedManually, setSlugEditedManually] = React.useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm<CreateOrganizationInput>({
+    resolver: zodResolver(createOrganizationSchema),
+    mode: 'onBlur',
+    defaultValues: {
+      name: '',
+      slug: '',
+      organizationType: 'agency',
+      companySize: '1-5',
+      workspacePurpose: 'all_in_one',
+    },
+  });
+
+  const onSubmit = async (values: CreateOrganizationInput) => {
+    setServerError(null);
+    try {
+      const response = await fetch('/api/organizations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(values),
+      });
+
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setServerError(
+          payload?.error?.message ?? 'Unable to create organization workspace.',
+        );
+        return;
+      }
+
+      router.push('/dashboard');
+      router.refresh();
+    } catch (err) {
+      setServerError(
+        err instanceof Error ? err.message : 'Unable to create organization workspace.',
+      );
+    }
+  };
+
+  return (
+    <Card className="w-full max-w-xl">
+      <CardHeader className="border-b border-beige">
+        <Badge tone="olive" className="w-fit">
+          Organization Onboarding
+        </Badge>
+        <CardTitle className="mt-2 flex items-center gap-2 text-xl">
+          <Building2 className="h-5 w-5 text-olive" aria-hidden="true" />
+          Set up your ScopeGuard organization
+        </CardTitle>
+        <CardDescription>
+          Signed in as <span className="font-medium text-charcoal">{userEmail}</span>. You
+          will become the Owner of this workspace.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="pt-5">
+        {serverError ? (
+          <div
+            role="alert"
+            className="mb-4 rounded-lg border border-terracotta/50 bg-terracotta/15 px-3.5 py-2.5 text-xs text-charcoal"
+          >
+            {serverError}
+          </div>
+        ) : null}
+
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="org-name">Organization name</Label>
+            <Input
+              id="org-name"
+              placeholder="e.g., Northstar Delivery Studio"
+              aria-invalid={Boolean(errors.name)}
+              {...register('name', {
+                onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+                  if (!slugEditedManually) {
+                    setValue('slug', toSlug(event.target.value), {
+                      shouldValidate: false,
+                    });
+                  }
+                },
+              })}
+            />
+            {errors.name ? (
+              <p role="alert" className="text-xs text-terracotta">
+                {errors.name.message}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="org-slug">Workspace URL slug</Label>
+            <Input
+              id="org-slug"
+              placeholder="northstar-delivery-studio"
+              aria-invalid={Boolean(errors.slug)}
+              {...register('slug', {
+                onChange: () => setSlugEditedManually(true),
+              })}
+            />
+            {errors.slug ? (
+              <p role="alert" className="text-xs text-terracotta">
+                {errors.slug.message}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="org-type">Organization type</Label>
+              <Select id="org-type" {...register('organizationType')}>
+                <option value="agency">Digital / Software Agency</option>
+                <option value="product_studio">Product Studio</option>
+                <option value="consultancy">Technical Consultancy</option>
+                <option value="internal_engineering">Internal Engineering Team</option>
+                <option value="other">Other</option>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="company-size">Company size</Label>
+              <Select id="company-size" {...register('companySize')}>
+                <option value="1-5">1–5 people</option>
+                <option value="6-20">6–20 people</option>
+                <option value="21-50">21–50 people</option>
+                <option value="51-200">51–200 people</option>
+                <option value="200+">200+ people</option>
+              </Select>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="workspace-purpose">Primary workspace purpose</Label>
+            <Select id="workspace-purpose" {...register('workspacePurpose')}>
+              <option value="all_in_one">
+                Full ScopeGuard Suite (Meetings, Decisions &amp; Scope Protection)
+              </option>
+              <option value="client_scope_protection">
+                Client Scope Baseline &amp; Change Protection
+              </option>
+              <option value="meeting_to_requirements">
+                Meeting-to-Requirements Extraction
+              </option>
+              <option value="change_control_audit">
+                Decision Memory &amp; Approval Audit Trail
+              </option>
+            </Select>
+          </div>
+
+          <Button type="submit" disabled={isSubmitting} className="w-full">
+            {isSubmitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                Creating organization...
+              </>
+            ) : (
+              'Create Organization & Enter Workspace'
+            )}
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

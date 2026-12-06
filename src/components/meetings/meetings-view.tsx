@@ -1,9 +1,18 @@
 'use client';
 
 import * as React from 'react';
-import { Calendar, FileUp, MessagesSquare, Users, VideoOff } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import {
+  ArrowUpRight,
+  Calendar,
+  FolderKanban,
+  MessagesSquare,
+  Plus,
+  Users,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -11,144 +20,183 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { DemoBanner } from '@/components/shared/demo-banner';
-import { UploadTranscriptDialog } from '@/components/meetings/upload-transcript-dialog';
-import { MEETING_STATUS_META } from '@/lib/constants/statuses';
-import { DEMO_MEETINGS } from '@/lib/data/demo-data';
-import { formatDateShort } from '@/lib/utils/format';
-import type { Meeting } from '@/types';
+import { Select } from '@/components/ui/select';
+import { EmptyState } from '@/components/shared/empty-state';
+import { CreateMeetingDialog } from '@/components/meetings/create-meeting-dialog';
+import {
+  MEETING_PLATFORM_LABELS,
+  MEETING_SOURCE_TYPE_LABELS,
+  MEETING_STATUS_META,
+} from '@/lib/constants/statuses';
+import { formatDateTimeShort } from '@/lib/utils/format';
+import type { Meeting, Project } from '@/types';
 
-export function MeetingsView() {
-  const [meetings, setMeetings] = React.useState<Meeting[]>(DEMO_MEETINGS);
-  const [selectedId, setSelectedId] = React.useState<string>(DEMO_MEETINGS[0]?.id ?? '');
-  const [uploadOpen, setUploadOpen] = React.useState(false);
+interface MeetingsViewProps {
+  initialMeetings: Meeting[];
+  projects: Project[];
+  canWrite: boolean;
+  loadError?: string | null;
+}
 
-  const selectedMeeting =
-    meetings.find((m) => m.id === selectedId) ?? meetings[0] ?? null;
+export function MeetingsView({
+  initialMeetings,
+  projects,
+  canWrite,
+  loadError,
+}: MeetingsViewProps) {
+  const router = useRouter();
+  const [selectedProjectId, setSelectedProjectId] = React.useState<string>(
+    projects[0]?.id ?? '',
+  );
+  const [createOpen, setCreateOpen] = React.useState(false);
+
+  const projectMap = React.useMemo(() => {
+    const map = new Map<string, Project>();
+    projects.forEach((p) => map.set(p.id, p));
+    return map;
+  }, [projects]);
 
   return (
     <div className="space-y-6">
-      <DemoBanner
-        title="Meetings & Transcript Pipeline (Preview)"
-        description="Live Google Meet bots and Whisper audio transcription are NOT connected in Phase 1. You can preview transcript validation using Upload Transcript."
-      />
+      {loadError ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-terracotta/50 bg-terracotta/10 px-4 py-3 text-xs text-charcoal"
+        >
+          {loadError}
+        </div>
+      ) : null}
 
       <div className="flex flex-col gap-3 rounded-xl border border-beige bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-beige bg-ivory text-terracotta">
-            <VideoOff className="h-4 w-4" aria-hidden="true" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-charcoal">
-              Google Meet Integration: Planned (Not Connected)
-            </p>
-            <p className="text-xs text-muted">
-              Automated meeting capture is scheduled for Phase 9. Manual transcript upload
-              is the Phase 3 entry path.
-            </p>
-          </div>
+        <div>
+          <p className="text-sm font-medium text-charcoal">
+            Organization Meeting Directory
+          </p>
+          <p className="text-xs text-muted">
+            Select a meeting to open its transcript viewer and source file ingestion
+            controls, or open a specific project&apos;s Meetings tab.
+          </p>
         </div>
 
-        <Button onClick={() => setUploadOpen(true)}>
-          <FileUp className="h-4 w-4" aria-hidden="true" />
-          Upload Transcript
-        </Button>
+        {canWrite && projects.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Select
+              aria-label="Target project for new meeting"
+              value={selectedProjectId}
+              onChange={(e) => setSelectedProjectId(e.target.value)}
+              className="w-52"
+            >
+              {projects.map((project) => (
+                <option key={project.id} value={project.id}>
+                  {project.name}
+                </option>
+              ))}
+            </Select>
+            <Button type="button" onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              New Meeting
+            </Button>
+          </div>
+        ) : null}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-5">
-        <div className="space-y-3 lg:col-span-2">
-          {meetings.map((meeting) => {
-            const meta = MEETING_STATUS_META[meeting.status];
-            const isSelected = selectedMeeting?.id === meeting.id;
+      {projects.length === 0 ? (
+        <EmptyState
+          icon={FolderKanban}
+          title="Create a project first"
+          description="Meetings and transcript files live inside organization projects. Create your first project to start capturing client meetings."
+          action={
+            <Link href="/projects" className={buttonVariants()}>
+              Go to Projects
+            </Link>
+          }
+        />
+      ) : initialMeetings.length === 0 ? (
+        <EmptyState
+          icon={MessagesSquare}
+          title="No meetings recorded yet"
+          description="Create a meeting in any active project to paste transcripts or ingest .txt, .vtt, .srt, .pdf, and .docx sources."
+          action={
+            canWrite ? (
+              <Button type="button" onClick={() => setCreateOpen(true)}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Create First Meeting
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {initialMeetings.map((meeting) => {
+            const effectiveStatus = meeting.processingStatus ?? meeting.status;
+            const statusMeta =
+              MEETING_STATUS_META[effectiveStatus] ?? MEETING_STATUS_META.pending;
+            const project = projectMap.get(meeting.projectId);
             return (
-              <button
-                key={meeting.id}
-                type="button"
-                onClick={() => setSelectedId(meeting.id)}
-                className={`w-full rounded-xl border p-4 text-left transition-colors cursor-pointer ${
-                  isSelected
-                    ? 'border-charcoal bg-surface shadow-xs'
-                    : 'border-beige bg-surface hover:border-olive/60'
-                }`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Badge tone={meta.tone}>{meta.label}</Badge>
-                  <span className="text-xs text-muted">
-                    {formatDateShort(meeting.heldAt)}
-                  </span>
-                </div>
-                <p className="mt-2 font-medium text-charcoal">{meeting.title}</p>
-                <p className="mt-1 line-clamp-2 text-xs text-muted">
-                  {meeting.summary ?? 'No summary generated yet.'}
-                </p>
-              </button>
+              <Card key={meeting.id} className="transition-colors hover:border-olive/60">
+                <CardHeader className="pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
+                    <Badge tone="beige">
+                      {MEETING_SOURCE_TYPE_LABELS[meeting.sourceType] ??
+                        meeting.sourceType}
+                    </Badge>
+                  </div>
+                  <CardTitle className="mt-1 text-base">
+                    <Link
+                      href={`/projects/${meeting.projectId}/meetings/${meeting.id}`}
+                      className="text-charcoal hover:underline"
+                    >
+                      {meeting.title}
+                    </Link>
+                  </CardTitle>
+                  <CardDescription className="text-xs">
+                    {project ? `Project: ${project.name}` : 'Project Workspace'} ·{' '}
+                    {MEETING_PLATFORM_LABELS[meeting.platform ?? 'manual'] ?? 'Manual'}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-3 pt-0 text-xs">
+                  <div className="flex flex-wrap items-center gap-3 text-muted">
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                      {formatDateTimeShort(meeting.meetingDate ?? meeting.heldAt)}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                      {meeting.participants.length} participants
+                    </span>
+                  </div>
+                  {meeting.transcriptPreview ? (
+                    <p className="line-clamp-2 rounded-lg border border-beige bg-canvas p-2.5 font-mono text-[11px] text-muted">
+                      {meeting.transcriptPreview}
+                    </p>
+                  ) : null}
+                  <div className="flex items-center justify-end">
+                    <Link
+                      href={`/projects/${meeting.projectId}/meetings/${meeting.id}`}
+                      className={buttonVariants({ size: 'sm', variant: 'outline' })}
+                    >
+                      Open Workspace
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </CardContent>
+              </Card>
             );
           })}
         </div>
+      )}
 
-        <Card className="lg:col-span-3">
-          {selectedMeeting ? (
-            <>
-              <CardHeader className="border-b border-beige">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Badge tone={MEETING_STATUS_META[selectedMeeting.status].tone}>
-                    {MEETING_STATUS_META[selectedMeeting.status].label}
-                  </Badge>
-                  <Badge tone="beige">Sample Meeting Record</Badge>
-                </div>
-                <CardTitle className="mt-2 text-lg">{selectedMeeting.title}</CardTitle>
-                <CardDescription className="flex flex-wrap gap-4 pt-1">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                    {formatDateShort(selectedMeeting.heldAt)}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Users className="h-3.5 w-3.5" aria-hidden="true" />
-                    {selectedMeeting.participants.length > 0
-                      ? selectedMeeting.participants.join(', ')
-                      : 'No participants listed'}
-                  </span>
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-5 pt-5">
-                <div className="rounded-lg border border-beige bg-ivory/60 p-4">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted">
-                    Processing Pipeline Status (Placeholder)
-                  </p>
-                  <p className="mt-1.5 text-sm text-charcoal">
-                    {selectedMeeting.summary ??
-                      'Awaiting OpenRouter summarization & requirement extraction.'}
-                  </p>
-                </div>
-
-                <div className="space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted">
-                    Transcript Excerpt
-                  </p>
-                  <div className="rounded-lg border border-beige bg-canvas p-4 font-mono text-xs leading-relaxed text-graphite">
-                    {selectedMeeting.transcriptPreview ??
-                      'No transcript uploaded for this meeting yet.'}
-                  </div>
-                </div>
-              </CardContent>
-            </>
-          ) : (
-            <CardContent className="py-12 text-center text-sm text-muted">
-              <MessagesSquare className="mx-auto mb-2 h-6 w-6 text-olive" />
-              Select a meeting to inspect its transcript layout.
-            </CardContent>
-          )}
-        </Card>
-      </div>
-
-      <UploadTranscriptDialog
-        open={uploadOpen}
-        onClose={() => setUploadOpen(false)}
-        onUploadedPreview={(created) => {
-          setMeetings((prev) => [created, ...prev]);
-          setSelectedId(created.id);
-        }}
-      />
+      {selectedProjectId ? (
+        <CreateMeetingDialog
+          open={createOpen}
+          onClose={() => setCreateOpen(false)}
+          projectId={selectedProjectId}
+          onSaved={(created) => {
+            router.push(`/projects/${created.projectId}/meetings/${created.id}`);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

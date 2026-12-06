@@ -5,6 +5,8 @@ erDiagram
   organizations ||--o{ organization_members : has
   profiles ||--o{ organization_members : belongs_to
   organizations ||--o{ projects : owns
+  projects ||--o{ project_members : assigns
+  profiles ||--o{ project_members : participates_in
   projects ||--o{ project_sources : configures
   projects ||--o{ meetings : contains
   projects ||--o{ requirements : tracks

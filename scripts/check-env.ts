@@ -1,10 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { validateServerEnv } from '../src/lib/security/env';
 
 const REQUIRED_ENV_KEYS = [
   'NEXT_PUBLIC_APP_URL',
   'NEXT_PUBLIC_SUPABASE_URL',
-  'NEXT_PUBLIC_SUPABASE_ANON_KEY',
+  'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
   'SUPABASE_SERVICE_ROLE_KEY',
   'OPENROUTER_API_KEY',
   'OPENROUTER_MODEL',
@@ -42,6 +43,15 @@ function main() {
     const isSet = value.length > 0;
     if (isSet) configuredCount += 1;
     console.log(`  - ${key}: ${isSet ? 'configured' : 'missing'}`);
+  }
+
+  const mergedEnv: Record<string, string | undefined> = { ...localVars, ...process.env };
+  const validation = validateServerEnv(mergedEnv);
+
+  console.log(`\nZod schema validation: ${validation.valid ? 'passed' : 'failed'}`);
+  if (!validation.valid) {
+    validation.issues.forEach((issue) => console.error(`  - ${issue}`));
+    process.exit(1);
   }
 
   console.log(
