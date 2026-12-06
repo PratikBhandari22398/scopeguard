@@ -1,0 +1,65 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-canvas: #f7f6f2;
+  --color-surface: #ffffff;
+  --color-ivory: #f2f0e9;
+  --color-charcoal: #252724;
+  --color-graphite: #383a36;
+  --color-muted: #85847d;
+  --color-beige: #e8e3d9;
+  --color-olive: #858b70;
+  --color-sage: #dce2d5;
+  --color-terracotta: #c98268;
+  --font-sans: var(--font-sans-loaded), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-loaded), ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    background-color: #f7f6f2;
+    color: #252724;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: #f7f6f2;
+    color: #252724;
+    min-height: 100dvh;
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid #252724;
+    outline-offset: 2px;
+  }
+
+  input:user-invalid,
+  textarea:user-invalid,
+  select:user-invalid {
+    border-color: #c98268;
+  }
+}
+
+/* Native <dialog> modal scroll-chaining prevention & editorial backdrop */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background-color: rgba(37, 39, 36, 0.42);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Accessible visually-hidden utility (skip links opt out on focus) */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}

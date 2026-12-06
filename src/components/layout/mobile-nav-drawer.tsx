@@ -1,0 +1,104 @@
+'use client';
+
+import * as React from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { ShieldCheck, X } from 'lucide-react';
+import { APP_CONFIG, DASHBOARD_NAV_ITEMS } from '@/config/app.config';
+import { cn } from '@/lib/utils/cn';
+import { NAV_ICON_MAP } from './nav-icons';
+
+interface MobileNavDrawerProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
+  const pathname = usePathname();
+  const dialogRef = React.useRef<HTMLDialogElement>(null);
+
+  React.useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) {
+      dialog.showModal();
+    } else if (!open && dialog.open) {
+      dialog.close();
+    }
+  }, [open]);
+
+  React.useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const handleClose = () => {
+      dialog.returnValue = '';
+      onClose();
+    };
+    const handleBackdropClick = (event: MouseEvent) => {
+      if (event.target === dialog) {
+        dialog.close();
+      }
+    };
+    dialog.addEventListener('close', handleClose);
+    dialog.addEventListener('click', handleBackdropClick);
+    return () => {
+      dialog.removeEventListener('close', handleClose);
+      dialog.removeEventListener('click', handleBackdropClick);
+    };
+  }, [onClose]);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      id="mobile-nav-drawer"
+      aria-label="Mobile navigation"
+      className="m-0 h-dvh max-h-dvh w-[min(82vw,20rem)] border-r border-beige bg-surface p-0 text-charcoal shadow-xl"
+    >
+      <div className="flex h-full flex-col">
+        <div className="flex h-16 items-center justify-between border-b border-beige px-4">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-charcoal text-surface">
+              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <span className="text-sm font-semibold text-charcoal">{APP_CONFIG.name}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => dialogRef.current?.close()}
+            aria-label="Close navigation menu"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted hover:bg-ivory hover:text-charcoal cursor-pointer"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        <nav aria-label="Mobile primary" className="flex-1 overflow-y-auto px-3 py-4">
+          <ul className="space-y-1">
+            {DASHBOARD_NAV_ITEMS.map((item) => {
+              const Icon = NAV_ICON_MAP[item.iconName];
+              const isActive = pathname === item.href;
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={() => dialogRef.current?.close()}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={cn(
+                      'flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                      isActive
+                        ? 'border border-beige bg-ivory text-charcoal'
+                        : 'text-graphite hover:bg-ivory/70 hover:text-charcoal',
+                    )}
+                  >
+                    <Icon className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </div>
+    </dialog>
+  );
+}

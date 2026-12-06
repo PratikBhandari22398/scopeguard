@@ -1,0 +1,16 @@
+-- ==============================================================================
+-- ScopeGuard Development Seed Template
+-- ==============================================================================
+-- IMPORTANT:
+-- This file is intentionally non-destructive and contains NO fake user accounts
+-- or fabricated production credentials.
+--
+-- Once Supabase Auth is connected locally (`supabase start`), create a real
+-- test user in Supabase Studio or via Auth signup, then seed organization and
+-- project records tied to that real auth.users UUID.
+--
+-- Example (replace <AUTH_USER_UUID> with your local Supabase Auth user id):
+--
+-- insert into public.organizations (name, slug, created_by)
+-- values ('Demo Studio', 'demo-studio', '<AUTH_USER_UUID>');
+-- ==============================================================================

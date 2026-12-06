@@ -1,0 +1,36 @@
+name: Pull Request Checks
+
+on:
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  pr-hygiene:
+    name: Validate PR Hygiene & Formatting
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Validate repository structure and .env.example
+        run: npm run validate:project
+
+      - name: Ensure no .env.local is tracked
+        run: |
+          if git ls-files --error-unmatch .env.local 2>/dev/null; then
+            echo "ERROR: .env.local must never be committed!"
+            exit 1
+          fi
