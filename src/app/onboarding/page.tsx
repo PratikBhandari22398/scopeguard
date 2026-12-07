@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ShieldCheck } from 'lucide-react';
+import { MembershipLookupErrorPanel } from '@/components/organizations/membership-lookup-error';
 import { OnboardingForm } from '@/components/organizations/onboarding-form';
 import { APP_CONFIG } from '@/config/app.config';
 import { getServerAuthContext } from '@/lib/auth/session';
@@ -17,6 +18,15 @@ export default async function OnboardingPage() {
 
   if (!auth.configured || !auth.user) {
     redirect('/login?next=/onboarding');
+  }
+
+  if (auth.membershipLookupError) {
+    return (
+      <MembershipLookupErrorPanel
+        error={auth.membershipLookupError}
+        retryHref="/onboarding"
+      />
+    );
   }
 
   if (auth.memberships.length > 0) {

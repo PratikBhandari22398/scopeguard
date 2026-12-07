@@ -34,12 +34,17 @@ function toSlug(value: string): string {
 export function OnboardingForm({ userEmail }: { userEmail: string }) {
   const router = useRouter();
   const [serverError, setServerError] = React.useState<string | null>(null);
+  const [suggestedSlug, setSuggestedSlug] = React.useState<string | null>(null);
   const [slugEditedManually, setSlugEditedManually] = React.useState(false);
+  const [isRedirecting, setIsRedirecting] = React.useState(false);
+  const submitLockRef = React.useRef(false);
 
   const {
     register,
     handleSubmit,
     setValue,
+    setError,
+    clearErrors,
     formState: { errors, isSubmitting },
   } = useForm<CreateOrganizationInput>({
     resolver: zodResolver(createOrganizationSchema),
@@ -53,8 +58,12 @@ export function OnboardingForm({ userEmail }: { userEmail: string }) {
     },
   });
 
-  const onSubmit = async (values: CreateOrganizationInput) => {
+  const isBusy = isSubmitting || isRedirecting;
+
+  const submitWorkspace = async (values: CreateOrganizationInput): Promise<boolean> => {
     setServerError(null);
+    setSuggestedSlug(null);
+
     try {
       const response = await fetch('/api/organizations', {
         method: 'POST',
@@ -64,19 +73,53 @@ export function OnboardingForm({ userEmail }: { userEmail: string }) {
 
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setServerError(
-          payload?.error?.message ?? 'Unable to create organization workspace.',
-        );
-        return;
+        const message =
+          payload?.error?.message ?? 'Unable to create organization workspace.';
+
+        if (payload?.error?.code === 'SLUG_TAKEN' || payload?.error?.field === 'slug') {
+          setError('slug', { type: 'server', message });
+          if (typeof payload?.error?.suggestedSlug === 'string') {
+            setSuggestedSlug(payload.error.suggestedSlug);
+          }
+        }
+
+        setServerError(message);
+        return false;
       }
 
-      router.push('/dashboard');
-      router.refresh();
+      setIsRedirecting(true);
+      router.replace('/dashboard');
+      return true;
     } catch (err) {
       setServerError(
         err instanceof Error ? err.message : 'Unable to create organization workspace.',
       );
+      return false;
     }
+  };
+
+  const handleFormSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (submitLockRef.current || isBusy) return;
+    submitLockRef.current = true;
+
+    let succeeded = false;
+    await handleSubmit(async (values) => {
+      succeeded = await submitWorkspace(values);
+    })(event);
+
+    if (!succeeded) {
+      submitLockRef.current = false;
+    }
+  };
+
+  const applySuggestedSlug = () => {
+    if (!suggestedSlug) return;
+    setSlugEditedManually(true);
+    setValue('slug', suggestedSlug, { shouldValidate: true, shouldDirty: true });
+    clearErrors('slug');
+    setServerError(null);
+    setSuggestedSlug(null);
   };
 
   return (
@@ -104,7 +147,7 @@ export function OnboardingForm({ userEmail }: { userEmail: string }) {
           </div>
         ) : null}
 
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        <form onSubmit={handleFormSubmit} noValidate className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="org-name">Organization name</Label>
             <Input
@@ -135,7 +178,16 @@ export function OnboardingForm({ userEmail }: { userEmail: string }) {
               placeholder="northstar-delivery-studio"
               aria-invalid={Boolean(errors.slug)}
               {...register('slug', {
-                onChange: () => setSlugEditedManually(true),
+                onChange: () => {
+                  setSlugEditedManually(true);
+                  if (suggestedSlug) setSuggestedSlug(null);
+                },
+                onBlur: (event: React.FocusEvent<HTMLInputElement>) => {
+                  const normalized = toSlug(event.target.value);
+                  if (normalized && normalized !== event.target.value) {
+                    setValue('slug', normalized, { shouldValidate: true });
+                  }
+                },
               })}
             />
             {errors.slug ? (
@@ -143,35 +195,69 @@ export function OnboardingForm({ userEmail }: { userEmail: string }) {
                 {errors.slug.message}
               </p>
             ) : null}
+            {suggestedSlug ? (
+              <div className="flex flex-wrap items-center gap-2 pt-0.5 text-xs text-charcoal/80">
+                <span>Available suggestion:</span>
+                <button
+                  type="button"
+                  onClick={applySuggestedSlug}
+                  className="rounded border border-olive/40 bg-olive/10 px-2 py-0.5 font-mono text-xs font-medium text-charcoal transition hover:bg-olive/20"
+                >
+                  Use {suggestedSlug}
+                </button>
+              </div>
+            ) : null}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="org-type">Organization type</Label>
-              <Select id="org-type" {...register('organizationType')}>
+              <Select
+                id="org-type"
+                aria-invalid={Boolean(errors.organizationType)}
+                {...register('organizationType')}
+              >
                 <option value="agency">Digital / Software Agency</option>
                 <option value="product_studio">Product Studio</option>
                 <option value="consultancy">Technical Consultancy</option>
                 <option value="internal_engineering">Internal Engineering Team</option>
                 <option value="other">Other</option>
               </Select>
+              {errors.organizationType ? (
+                <p role="alert" className="text-xs text-terracotta">
+                  {errors.organizationType.message}
+                </p>
+              ) : null}
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="company-size">Company size</Label>
-              <Select id="company-size" {...register('companySize')}>
+              <Select
+                id="company-size"
+                aria-invalid={Boolean(errors.companySize)}
+                {...register('companySize')}
+              >
                 <option value="1-5">1–5 people</option>
                 <option value="6-20">6–20 people</option>
                 <option value="21-50">21–50 people</option>
                 <option value="51-200">51–200 people</option>
                 <option value="200+">200+ people</option>
               </Select>
+              {errors.companySize ? (
+                <p role="alert" className="text-xs text-terracotta">
+                  {errors.companySize.message}
+                </p>
+              ) : null}
             </div>
           </div>
 
           <div className="space-y-1.5">
             <Label htmlFor="workspace-purpose">Primary workspace purpose</Label>
-            <Select id="workspace-purpose" {...register('workspacePurpose')}>
+            <Select
+              id="workspace-purpose"
+              aria-invalid={Boolean(errors.workspacePurpose)}
+              {...register('workspacePurpose')}
+            >
               <option value="all_in_one">
                 Full ScopeGuard Suite (Meetings, Decisions &amp; Scope Protection)
               </option>
@@ -185,10 +271,20 @@ export function OnboardingForm({ userEmail }: { userEmail: string }) {
                 Decision Memory &amp; Approval Audit Trail
               </option>
             </Select>
+            {errors.workspacePurpose ? (
+              <p role="alert" className="text-xs text-terracotta">
+                {errors.workspacePurpose.message}
+              </p>
+            ) : null}
           </div>
 
-          <Button type="submit" disabled={isSubmitting} className="w-full">
-            {isSubmitting ? (
+          <Button type="submit" disabled={isBusy} className="w-full">
+            {isRedirecting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                Entering workspace...
+              </>
+            ) : isSubmitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 Creating organization...

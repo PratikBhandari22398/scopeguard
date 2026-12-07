@@ -37,9 +37,15 @@ export async function POST(request: NextRequest) {
 
   try {
     const service = new OrganizationService(new SupabaseOrganizationRepository());
-    const organization = await service.createWorkspace(auth.context.user.id, parsed.data);
+    const { organization, recovered } = await service.createOrRecoverWorkspace(
+      auth.context.user.id,
+      parsed.data,
+    );
 
-    const response = NextResponse.json({ organization }, { status: 201 });
+    const response = NextResponse.json(
+      { organization, recovered },
+      { status: recovered ? 200 : 201 },
+    );
     response.cookies.set(ACTIVE_ORG_COOKIE, organization.id, {
       httpOnly: true,
       sameSite: 'lax',

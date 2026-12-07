@@ -24,11 +24,17 @@ export interface OrganizationMembershipSummary {
   joinedAt: string;
 }
 
+export interface MembershipLookupError {
+  code: string;
+  message: string;
+}
+
 export interface ServerAuthContext {
   configured: boolean;
   user: UserProfileSummary | null;
   memberships: OrganizationMembershipSummary[];
   activeOrganization: OrganizationMembershipSummary | null;
+  membershipLookupError?: MembershipLookupError | null;
 }
 
 /**
@@ -91,7 +97,7 @@ export async function getServerAuthContext(): Promise<ServerAuthContext> {
     createdAt: profileRow?.created_at ?? authUser.created_at,
   };
 
-  const { data: memberRows } = await supabase
+  const { data: memberRows, error: memberError } = await supabase
     .from('organization_members')
     .select(
       'organization_id, role, created_at, organizations ( id, name, slug, organization_type, company_size, workspace_purpose )',
@@ -99,12 +105,29 @@ export async function getServerAuthContext(): Promise<ServerAuthContext> {
     .eq('user_id', authUser.id)
     .order('created_at', { ascending: true });
 
+  let membershipLookupError: MembershipLookupError | null = null;
+  if (memberError) {
+    console.error('[ScopeGuard Auth] Failed to load organization memberships:', {
+      code: memberError.code,
+      message: memberError.message,
+    });
+    membershipLookupError = {
+      code: memberError.code || 'MEMBERSHIP_LOOKUP_FAILED',
+      message: memberError.message,
+    };
+  }
+
   const memberships: OrganizationMembershipSummary[] = [];
+  const missingOrgIds: string[] = [];
+
   for (const row of memberRows ?? []) {
     const org = Array.isArray(row.organizations)
       ? row.organizations[0]
       : row.organizations;
-    if (!org) continue;
+    if (!org) {
+      missingOrgIds.push(row.organization_id);
+      continue;
+    }
     memberships.push({
       organizationId: org.id,
       name: org.name,
@@ -117,6 +140,48 @@ export async function getServerAuthContext(): Promise<ServerAuthContext> {
     });
   }
 
+  if (!membershipLookupError && missingOrgIds.length > 0 && memberRows) {
+    const { data: fallbackOrgs, error: fallbackOrgError } = await supabase
+      .from('organizations')
+      .select('id, name, slug, organization_type, company_size, workspace_purpose')
+      .in('id', missingOrgIds);
+
+    if (fallbackOrgError) {
+      console.error('[ScopeGuard Auth] Failed to load organizations for memberships:', {
+        code: fallbackOrgError.code,
+        message: fallbackOrgError.message,
+      });
+      membershipLookupError = {
+        code: fallbackOrgError.code || 'ORGANIZATION_LOOKUP_FAILED',
+        message: fallbackOrgError.message,
+      };
+    } else {
+      const orgMap = new Map((fallbackOrgs ?? []).map((o) => [o.id, o]));
+      for (const row of memberRows) {
+        if (memberships.some((m) => m.organizationId === row.organization_id)) continue;
+        const org = orgMap.get(row.organization_id);
+        if (!org) continue;
+        memberships.push({
+          organizationId: org.id,
+          name: org.name,
+          slug: org.slug,
+          organizationType: org.organization_type,
+          companySize: org.company_size,
+          workspacePurpose: org.workspace_purpose,
+          role: row.role,
+          joinedAt: row.created_at,
+        });
+      }
+      if (memberships.length === 0) {
+        membershipLookupError = {
+          code: 'ORGANIZATION_NOT_VISIBLE',
+          message:
+            'Organization membership exists, but the organization record is not readable under current database permissions.',
+        };
+      }
+    }
+  }
+
   const cookieStore = await cookies();
   const preferredOrgId = cookieStore.get(ACTIVE_ORG_COOKIE)?.value;
   const activeOrganization = selectActiveMembership(memberships, preferredOrgId);
@@ -126,5 +191,6 @@ export async function getServerAuthContext(): Promise<ServerAuthContext> {
     user: userProfile,
     memberships,
     activeOrganization,
+    membershipLookupError,
   };
 }

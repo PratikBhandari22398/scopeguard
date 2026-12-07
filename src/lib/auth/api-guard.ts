@@ -1,15 +1,18 @@
 import { NextResponse } from 'next/server';
 import {
   getServerAuthContext,
+  type MembershipLookupError,
   type OrganizationMembershipSummary,
   type UserProfileSummary,
 } from '@/lib/auth/session';
+import { isOrganizationSlugConflictError } from '@/repositories/organizations/organization.repository';
 import { OrganizationAuthorizationError } from '@/services/organizations/organization.service';
 
 export interface AuthenticatedApiContext {
   user: UserProfileSummary;
   memberships: OrganizationMembershipSummary[];
   activeOrganization: OrganizationMembershipSummary | null;
+  membershipLookupError?: MembershipLookupError | null;
 }
 
 export async function requireApiAuth(): Promise<
@@ -54,6 +57,7 @@ export async function requireApiAuth(): Promise<
       user: auth.user,
       memberships: auth.memberships,
       activeOrganization: auth.activeOrganization,
+      membershipLookupError: auth.membershipLookupError ?? null,
     },
   };
 }
@@ -69,8 +73,23 @@ export async function requireActiveOrgApiAuth(): Promise<
   const authResult = await requireApiAuth();
   if (!authResult.ok) return authResult;
 
-  const { user, activeOrganization } = authResult.context;
+  const { user, activeOrganization, membershipLookupError } = authResult.context;
   if (!activeOrganization) {
+    if (membershipLookupError) {
+      return {
+        ok: false,
+        response: NextResponse.json(
+          {
+            error: {
+              code: 'MEMBERSHIP_LOOKUP_FAILED',
+              message: `Unable to verify organization membership (${membershipLookupError.code}: ${membershipLookupError.message}).`,
+            },
+          },
+          { status: 503 },
+        ),
+      };
+    }
+
     return {
       ok: false,
       response: NextResponse.json(
@@ -93,11 +112,27 @@ export function handleOrganizationApiError(error: unknown): NextResponse {
     return NextResponse.json(
       {
         error: {
-          code: 'ORGANIZATION_ERROR',
+          code: error.code,
           message: error.message,
+          ...(error.field ? { field: error.field } : {}),
+          ...(error.suggestedSlug ? { suggestedSlug: error.suggestedSlug } : {}),
         },
       },
       { status: error.statusCode },
+    );
+  }
+
+  if (isOrganizationSlugConflictError(error)) {
+    return NextResponse.json(
+      {
+        error: {
+          code: 'SLUG_TAKEN',
+          field: 'slug',
+          message:
+            'This workspace URL slug is already in use by another organization. Choose another slug and try again.',
+        },
+      },
+      { status: 409 },
     );
   }
 

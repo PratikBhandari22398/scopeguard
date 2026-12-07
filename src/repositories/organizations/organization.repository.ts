@@ -41,6 +41,32 @@ export interface CreateOrganizationParams {
   workspacePurpose?: string;
 }
 
+export class OrganizationSlugConflictError extends Error {
+  readonly code = '23505';
+  readonly constraint?: string;
+
+  constructor(message: string, constraint?: string) {
+    super(message);
+    this.name = 'OrganizationSlugConflictError';
+    this.constraint = constraint;
+  }
+}
+
+export function isOrganizationSlugConflictError(error: unknown): boolean {
+  if (error instanceof OrganizationSlugConflictError) return true;
+  if (!error || typeof error !== 'object') return false;
+  const candidate = error as { code?: unknown; message?: unknown };
+  if (candidate.code === '23505') return true;
+  if (typeof candidate.message === 'string') {
+    const lower = candidate.message.toLowerCase();
+    return (
+      lower.includes('organizations_slug_key') ||
+      lower.includes('duplicate key value violates unique constraint')
+    );
+  }
+  return false;
+}
+
 export interface OrganizationRepository {
   listForUser(userId: string): Promise<OrganizationSummary[]>;
   createOrganization(
@@ -83,19 +109,26 @@ export class SupabaseOrganizationRepository implements OrganizationRepository {
     const { data, error } = await supabase
       .from('organization_members')
       .select(
-        'role, created_at, organizations ( id, name, slug, organization_type, company_size, workspace_purpose, created_at )',
+        'organization_id, role, created_at, organizations ( id, name, slug, organization_type, company_size, workspace_purpose, created_at )',
       )
       .eq('user_id', userId)
       .order('created_at', { ascending: true });
 
-    if (error) throw new Error(error.message);
+    if (error) {
+      throw new Error(error.code ? `${error.code}: ${error.message}` : error.message);
+    }
 
     const results: OrganizationSummary[] = [];
+    const missingOrgIds: string[] = [];
+
     for (const row of data ?? []) {
       const org = Array.isArray(row.organizations)
         ? row.organizations[0]
         : row.organizations;
-      if (!org) continue;
+      if (!org) {
+        if (row.organization_id) missingOrgIds.push(row.organization_id);
+        continue;
+      }
       results.push({
         id: org.id,
         name: org.name,
@@ -107,6 +140,43 @@ export class SupabaseOrganizationRepository implements OrganizationRepository {
         createdAt: org.created_at,
       });
     }
+
+    if (missingOrgIds.length > 0 && data) {
+      const { data: fallbackOrgs, error: fallbackErr } = await supabase
+        .from('organizations')
+        .select(
+          'id, name, slug, organization_type, company_size, workspace_purpose, created_at',
+        )
+        .in('id', missingOrgIds);
+
+      if (fallbackErr) {
+        throw new Error(
+          fallbackErr.code
+            ? `${fallbackErr.code}: ${fallbackErr.message}`
+            : fallbackErr.message,
+        );
+      }
+
+      const orgMap = new Map((fallbackOrgs ?? []).map((o) => [o.id, o]));
+      for (const row of data) {
+        if (!row.organization_id || results.some((r) => r.id === row.organization_id)) {
+          continue;
+        }
+        const org = orgMap.get(row.organization_id);
+        if (!org) continue;
+        results.push({
+          id: org.id,
+          name: org.name,
+          slug: org.slug,
+          organizationType: org.organization_type,
+          companySize: org.company_size,
+          workspacePurpose: org.workspace_purpose,
+          role: row.role,
+          createdAt: org.created_at,
+        });
+      }
+    }
+
     return results;
   }
 
@@ -123,17 +193,27 @@ export class SupabaseOrganizationRepository implements OrganizationRepository {
       org_purpose: input.workspacePurpose ?? null,
     });
 
-    if (error) throw new Error(error.message);
+    if (error) {
+      if (isOrganizationSlugConflictError(error)) {
+        throw new OrganizationSlugConflictError(error.message, 'organizations_slug_key');
+      }
+      throw new Error(error.message);
+    }
+
+    const orgRow = Array.isArray(data) ? data[0] : data;
+    if (!orgRow) {
+      throw new Error('Organization creation RPC returned no workspace record.');
+    }
 
     return {
-      id: data.id,
-      name: data.name,
-      slug: data.slug,
-      organizationType: data.organization_type,
-      companySize: data.company_size,
-      workspacePurpose: data.workspace_purpose,
+      id: orgRow.id,
+      name: orgRow.name,
+      slug: orgRow.slug,
+      organizationType: orgRow.organization_type,
+      companySize: orgRow.company_size,
+      workspacePurpose: orgRow.workspace_purpose,
       role: 'owner',
-      createdAt: data.created_at,
+      createdAt: orgRow.created_at,
     };
   }
 

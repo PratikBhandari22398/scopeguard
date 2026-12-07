@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { generateInvitationToken, hashInvitationToken } from '@/lib/security/tokens';
 import {
   createOrganizationSchema,
@@ -7,22 +8,68 @@ import {
   type InviteMemberInput,
   type UpdateMemberRoleInput,
 } from '@/lib/validations/organization';
-import type {
-  OrganizationInvitationRecord,
-  OrganizationMemberRecord,
-  OrganizationRepository,
-  OrganizationSummary,
+import {
+  isOrganizationSlugConflictError,
+  type OrganizationInvitationRecord,
+  type OrganizationMemberRecord,
+  type OrganizationRepository,
+  type OrganizationSummary,
 } from '@/repositories/organizations/organization.repository';
 import type { OrgMemberRole } from '@/types/database';
 
 export class OrganizationAuthorizationError extends Error {
   readonly statusCode: number;
+  readonly code: string;
+  readonly field?: string;
+  readonly suggestedSlug?: string;
 
-  constructor(message: string, statusCode = 403) {
+  constructor(
+    message: string,
+    statusCode = 403,
+    options?: { code?: string; field?: string; suggestedSlug?: string },
+  ) {
     super(message);
     this.name = 'OrganizationAuthorizationError';
     this.statusCode = statusCode;
+    this.code = options?.code ?? 'ORGANIZATION_ERROR';
+    this.field = options?.field;
+    this.suggestedSlug = options?.suggestedSlug;
   }
+}
+
+export class OrganizationSlugTakenError extends OrganizationAuthorizationError {
+  constructor(suggestedSlug: string) {
+    super(
+      `This workspace URL slug is already in use by another organization. Choose another slug or try "${suggestedSlug}".`,
+      409,
+      {
+        code: 'SLUG_TAKEN',
+        field: 'slug',
+        suggestedSlug,
+      },
+    );
+    this.name = 'OrganizationSlugTakenError';
+  }
+}
+
+export interface CreateOrRecoverWorkspaceResult {
+  organization: OrganizationSummary;
+  recovered: boolean;
+}
+
+function buildSuggestedSlug(baseSlug: string, existingSlugs: Set<string>): string {
+  const cleanBase = baseSlug.replace(/-+$/g, '').slice(0, 52).replace(/-+$/g, '');
+  const prefix = cleanBase.length >= 2 ? cleanBase : 'workspace';
+
+  for (let i = 0; i < 6; i += 1) {
+    const suffix = randomBytes(3).toString('hex').slice(0, 4);
+    const candidate = `${prefix}-${suffix}`;
+    if (!existingSlugs.has(candidate)) {
+      return candidate;
+    }
+  }
+
+  return `${prefix}-${Date.now().toString(36).slice(-4)}`;
 }
 
 export interface InvitationDispatchResult {
@@ -45,18 +92,88 @@ export class OrganizationService {
     return this.organizationRepository.listForUser(userId);
   }
 
+  private findRecoverableOrganization(
+    organizations: OrganizationSummary[],
+    slug: string,
+  ): OrganizationSummary | undefined {
+    return organizations.find(
+      (org) => org.slug === slug && (org.role === 'owner' || org.role === 'admin'),
+    );
+  }
+
+  async createOrRecoverWorkspace(
+    ownerUserId: string,
+    input: CreateOrganizationInput,
+  ): Promise<CreateOrRecoverWorkspaceResult> {
+    const validated = createOrganizationSchema.parse(input);
+    const existingOrgs = await this.organizationRepository.listForUser(ownerUserId);
+
+    const alreadyOwned = this.findRecoverableOrganization(existingOrgs, validated.slug);
+    if (alreadyOwned) {
+      return { organization: alreadyOwned, recovered: true };
+    }
+
+    try {
+      const organization = await this.organizationRepository.createOrganization(
+        ownerUserId,
+        {
+          name: validated.name,
+          slug: validated.slug,
+          organizationType: validated.organizationType,
+          companySize: validated.companySize,
+          workspacePurpose: validated.workspacePurpose,
+        },
+      );
+
+      // Confirm authenticated session can read back the new workspace & owner membership
+      let verifiedOrgs: OrganizationSummary[];
+      try {
+        verifiedOrgs = await this.organizationRepository.listForUser(ownerUserId);
+      } catch (verifyErr) {
+        const reason =
+          verifyErr instanceof Error ? verifyErr.message : 'Database lookup failed.';
+        throw new OrganizationAuthorizationError(
+          `Workspace was created, but reading your owner membership failed (${reason}). Check Supabase table GRANT/RLS permissions for authenticated users.`,
+          500,
+          { code: 'MEMBERSHIP_VERIFICATION_FAILED' },
+        );
+      }
+
+      const confirmed = verifiedOrgs.find((org) => org.id === organization.id);
+      if (!confirmed) {
+        throw new OrganizationAuthorizationError(
+          'Workspace creation did not produce a readable owner membership for your session. Verify organization_members creation and RLS policies.',
+          500,
+          { code: 'MEMBERSHIP_CREATION_FAILED' },
+        );
+      }
+
+      return { organization: confirmed, recovered: false };
+    } catch (error) {
+      if (!isOrganizationSlugConflictError(error)) {
+        throw error;
+      }
+
+      // Re-check user memberships in case a concurrent/previous submission just committed
+      const refreshedOrgs = await this.organizationRepository.listForUser(ownerUserId);
+      const recovered = this.findRecoverableOrganization(refreshedOrgs, validated.slug);
+      if (recovered) {
+        return { organization: recovered, recovered: true };
+      }
+
+      const takenByUserOrgs = new Set(refreshedOrgs.map((org) => org.slug));
+      throw new OrganizationSlugTakenError(
+        buildSuggestedSlug(validated.slug, takenByUserOrgs),
+      );
+    }
+  }
+
   async createWorkspace(
     ownerUserId: string,
     input: CreateOrganizationInput,
   ): Promise<OrganizationSummary> {
-    const validated = createOrganizationSchema.parse(input);
-    return this.organizationRepository.createOrganization(ownerUserId, {
-      name: validated.name,
-      slug: validated.slug,
-      organizationType: validated.organizationType,
-      companySize: validated.companySize,
-      workspacePurpose: validated.workspacePurpose,
-    });
+    const result = await this.createOrRecoverWorkspace(ownerUserId, input);
+    return result.organization;
   }
 
   async listTeamData(
