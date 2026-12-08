@@ -9,6 +9,8 @@ export function formatDateShort(isoString: string | null | undefined): string {
   }).format(date);
 }
 
+export const formatDate = formatDateShort;
+
 export function formatDateTimeShort(isoString: string | null | undefined): string {
   if (!isoString) return 'Not scheduled';
   const date = new Date(isoString);

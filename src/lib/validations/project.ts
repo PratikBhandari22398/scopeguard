@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+export const uuidSchema = z.string().uuid('Invalid UUID.');
+
 export const projectStatusSchema = z.enum([
   'draft',
   'planning',

@@ -15,16 +15,16 @@ export default function HomePage() {
   return (
     <div className="min-h-dvh bg-canvas text-charcoal">
       <header className="border-b border-beige bg-surface">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-charcoal text-surface">
+        <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-charcoal text-surface">
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
             </div>
-            <span className="text-base font-semibold tracking-tight">
+            <span className="truncate text-base font-semibold tracking-tight">
               {APP_CONFIG.name}
             </span>
           </div>
-          <nav aria-label="Primary" className="flex items-center gap-3">
+          <nav aria-label="Primary" className="flex shrink-0 items-center gap-2 sm:gap-3">
             <Link href="/login">
               <Button variant="ghost" size="sm">
                 Sign in
@@ -32,7 +32,8 @@ export default function HomePage() {
             </Link>
             <Link href="/dashboard">
               <Button size="sm">
-                Open Workspace
+                <span className="sm:hidden">Workspace</span>
+                <span className="hidden sm:inline">Open Workspace</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Button>
             </Link>
@@ -43,14 +44,14 @@ export default function HomePage() {
       <main
         id="main-content"
         tabIndex={-1}
-        className="mx-auto max-w-6xl px-4 py-16 sm:px-6"
+        className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16"
       >
         <div className="max-w-3xl space-y-5">
-          <Badge tone="olive">Phase 1 · Initial Foundation</Badge>
-          <h1 className="text-4xl font-semibold tracking-tight text-charcoal sm:text-5xl">
+          <Badge tone="olive">AI Scope Intelligence Platform</Badge>
+          <h1 className="text-3xl font-semibold tracking-tight text-charcoal sm:text-5xl">
             {APP_CONFIG.tagline}
           </h1>
-          <p className="text-lg leading-relaxed text-graphite">
+          <p className="text-base leading-relaxed text-graphite sm:text-lg">
             ScopeGuard transforms unstructured client conversations into structured
             project requirements, maintains persistent project memory, tracks decisions
             and evidence, and identifies scope changes against an approved baseline.
@@ -58,7 +59,7 @@ export default function HomePage() {
           <div className="flex flex-wrap gap-3 pt-2">
             <Link href="/dashboard">
               <Button size="lg">
-                Explore Dashboard Preview
+                Open Dashboard
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Button>
             </Link>

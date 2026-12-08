@@ -84,6 +84,7 @@ function CreateMeetingDialogForm({
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(createMeetingBodySchema),
@@ -107,7 +108,7 @@ function CreateMeetingDialogForm({
         }
       : {
           title: '',
-          meetingDate: toDatetimeLocalValue(new Date().toISOString()),
+          meetingDate: '',
           duration: '',
           platform: 'manual' as const,
           sourceType: 'manual_transcript' as const,
@@ -116,6 +117,14 @@ function CreateMeetingDialogForm({
           transcriptText: '',
         },
   });
+
+  React.useEffect(() => {
+    if (!isEditing) {
+      setValue('meetingDate', toDatetimeLocalValue(new Date().toISOString()), {
+        shouldDirty: false,
+      });
+    }
+  }, [isEditing, setValue]);
 
   const onSubmit = async (values: CreateMeetingBodySchema) => {
     setServerError(null);

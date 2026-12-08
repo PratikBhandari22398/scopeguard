@@ -52,7 +52,7 @@ export default async function RequirementsPage() {
           organizationId: auth.activeOrganization.organizationId,
           organizationRole: auth.activeOrganization.role,
         },
-        { page: 1, pageSize: 100, sortBy: 'newest' },
+        { page: 1, pageSize: 25, sortBy: 'newest' },
       )
       .then((data) => ({ data, error: null as string | null }))
       .catch((err) => ({
@@ -60,7 +60,7 @@ export default async function RequirementsPage() {
           items: [],
           total: 0,
           page: 1,
-          pageSize: 100,
+          pageSize: 25,
           totalPages: 1,
           stats: EMPTY_STATS,
         },
@@ -82,6 +82,9 @@ export default async function RequirementsPage() {
       <RequirementsView
         initialItems={requirementsOutcome.data.items}
         initialStats={requirementsOutcome.data.stats}
+        initialPage={requirementsOutcome.data.page}
+        initialTotal={requirementsOutcome.data.total}
+        initialTotalPages={requirementsOutcome.data.totalPages}
         projects={projectsOutcome.data.items}
         canWrite={canWrite}
         loadError={loadError}

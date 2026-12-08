@@ -885,12 +885,14 @@ export class SupabaseRequirementRepository implements RequirementRepository {
 
         const existingConflicts =
           (existing.extraction_status === 'explicitly_approved' ||
-            existing.extraction_status === 'requested') &&
+            existing.extraction_status === 'requested' ||
+            existing.extraction_status === 'proposed') &&
           item.extractionStatus === 'rejected';
         const incomingConflicts =
           existing.extraction_status === 'rejected' &&
           (item.extractionStatus === 'explicitly_approved' ||
-            item.extractionStatus === 'requested');
+            item.extractionStatus === 'requested' ||
+            item.extractionStatus === 'proposed');
 
         if (
           existingConflicts ||
@@ -915,37 +917,72 @@ export class SupabaseRequirementRepository implements RequirementRepository {
           if (updateErr) throw new Error(updateErr.message);
         }
       } else {
-        maxCodeNum += 1;
-        const code = `REQ-${String(maxCodeNum).padStart(3, '0')}`;
+        let inserted: DbRow<'requirements'> | null = null;
 
-        const { data: inserted, error: insertErr } = await supabase
-          .from('requirements')
-          .insert({
-            organization_id: params.organizationId,
-            project_id: params.projectId,
-            source_meeting_id: params.meetingId,
-            extraction_run_id: params.extractionRunId,
-            code,
-            title: item.title,
-            description: item.description,
-            category: item.category,
-            status: item.status,
-            extraction_status: item.extractionStatus,
-            ai_confidence: item.aiConfidence,
-            evidence_availability: item.evidenceAvailability,
-            human_review_status: 'pending_review',
-            client_approval_status: 'draft',
-            original_ai_title: item.title,
-            original_ai_description: item.description,
-            original_ai_payload: item.originalAiPayload as Json,
-            dedupe_key: item.dedupeKey,
-            contradiction_summary: item.contradictionSummary,
-            created_by: params.actorUserId,
-          })
-          .select('*')
-          .single();
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          maxCodeNum += 1;
+          const code = `REQ-${String(maxCodeNum).padStart(3, '0')}`;
 
-        if (insertErr) throw new Error(insertErr.message);
+          const { data: attemptRow, error: insertErr } = await supabase
+            .from('requirements')
+            .insert({
+              organization_id: params.organizationId,
+              project_id: params.projectId,
+              source_meeting_id: params.meetingId,
+              extraction_run_id: params.extractionRunId,
+              code,
+              title: item.title,
+              description: item.description,
+              category: item.category,
+              status: item.status,
+              extraction_status: item.extractionStatus,
+              ai_confidence: item.aiConfidence,
+              evidence_availability: item.evidenceAvailability,
+              human_review_status: 'pending_review',
+              client_approval_status: 'draft',
+              original_ai_title: item.title,
+              original_ai_description: item.description,
+              original_ai_payload: item.originalAiPayload as Json,
+              dedupe_key: item.dedupeKey,
+              contradiction_summary: item.contradictionSummary,
+              created_by: params.actorUserId,
+            })
+            .select('*')
+            .single();
+
+          if (!insertErr && attemptRow) {
+            inserted = attemptRow;
+            break;
+          }
+
+          if (insertErr?.code === '23505') {
+            // Check if a concurrent run inserted the same dedupe_key
+            const { data: concurrentRow } = await supabase
+              .from('requirements')
+              .select('*')
+              .eq('organization_id', params.organizationId)
+              .eq('project_id', params.projectId)
+              .eq('dedupe_key', item.dedupeKey)
+              .is('deleted_at', null)
+              .maybeSingle();
+
+            if (concurrentRow) {
+              inserted = concurrentRow;
+              break;
+            }
+            // Otherwise retry with next REQ-NNN code
+            continue;
+          }
+
+          throw new Error(
+            insertErr?.message ?? 'Failed to insert extracted requirement.',
+          );
+        }
+
+        if (!inserted) {
+          throw new Error('Failed to allocate unique requirement code after retries.');
+        }
+
         targetRequirementId = inserted.id;
         existingByDedupe.set(item.dedupeKey, inserted);
       }
@@ -991,7 +1028,9 @@ export class SupabaseRequirementRepository implements RequirementRepository {
             .from('requirement_evidence')
             .insert(newEvidenceRows);
 
-          if (evInsertErr) throw new Error(evInsertErr.message);
+          if (evInsertErr && evInsertErr.code !== '23505') {
+            throw new Error(evInsertErr.message);
+          }
         }
       }
     }

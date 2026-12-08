@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { getAIConfiguration } from '@/lib/ai/config';
 import { getServerAuthContext } from '@/lib/auth/session';
 import { getEnvReadiness } from '@/lib/security/env';
 
@@ -22,15 +23,16 @@ export const dynamic = 'force-dynamic';
 
 export default async function SettingsPage() {
   const readiness = getEnvReadiness();
+  const aiConfig = getAIConfiguration();
   const auth = await getServerAuthContext();
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Workspace Settings"
-        description="Manage your personal profile, organization team, OpenRouter AI gateway, integrations, and security."
+        description="Manage your personal profile, organization team, Gemini AI configuration, integrations, and security."
         status="implemented"
-        statusLabel="Auth & Org Active"
+        statusLabel="Auth, Org & Gemini Active"
       />
 
       <div className="grid gap-5 lg:grid-cols-2">
@@ -103,24 +105,27 @@ export default async function SettingsPage() {
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="flex items-center gap-2">
                 <Cpu className="h-4 w-4 text-olive" aria-hidden="true" />
-                AI Provider Settings (OpenRouter)
+                AI Provider Settings (Google Gemini)
               </CardTitle>
-              <Badge tone="olive">Provider Interface Ready</Badge>
+              <Badge tone={readiness.geminiConfigured ? 'sage' : 'terracotta'}>
+                {readiness.geminiConfigured ? 'Gemini Connected' : 'Key Missing'}
+              </Badge>
             </div>
             <CardDescription>
-              Server-side OpenRouter gateway and Zod structured output validation.
+              Server-side @google/genai Interactions API with Zod structured output
+              validation.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2 pt-4 text-sm text-graphite">
             <p>
-              OpenRouter API key:{' '}
-              {readiness.openRouterConfigured
+              Gemini API key:{' '}
+              {readiness.geminiConfigured
                 ? 'Configured on server (value hidden)'
-                : 'Not configured (using safe MockAIProvider for tests only)'}
+                : 'Not configured — set GEMINI_API_KEY in .env.local'}
             </p>
             <p className="text-xs text-muted">
-              Model routing is configured via server environment variables — never
-              hardcoded in frontend code.
+              Active model: <code className="font-mono">{aiConfig.geminiModel}</code> ·
+              Configured via server environment variables only.
             </p>
           </CardContent>
         </Card>

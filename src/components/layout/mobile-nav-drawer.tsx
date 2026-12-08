@@ -2,20 +2,50 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { ShieldCheck, X } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Building2, ShieldCheck, X } from 'lucide-react';
 import { APP_CONFIG, DASHBOARD_NAV_ITEMS } from '@/config/app.config';
+import type { OrganizationMembershipSummary } from '@/lib/auth/session';
 import { cn } from '@/lib/utils/cn';
 import { NAV_ICON_MAP } from './nav-icons';
 
 interface MobileNavDrawerProps {
   open: boolean;
   onClose: () => void;
+  memberships?: OrganizationMembershipSummary[];
+  activeOrganization?: OrganizationMembershipSummary;
 }
 
-export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
+export function MobileNavDrawer({
+  open,
+  onClose,
+  memberships = [],
+  activeOrganization,
+}: MobileNavDrawerProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const dialogRef = React.useRef<HTMLDialogElement>(null);
+  const [switchingOrg, setSwitchingOrg] = React.useState(false);
+
+  const handleOrgSwitch = async (organizationId: string) => {
+    if (!activeOrganization || organizationId === activeOrganization.organizationId) {
+      return;
+    }
+    setSwitchingOrg(true);
+    try {
+      const response = await fetch('/api/organizations/switch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ organizationId }),
+      });
+      if (response.ok) {
+        dialogRef.current?.close();
+        router.refresh();
+      }
+    } finally {
+      setSwitchingOrg(false);
+    }
+  };
 
   React.useEffect(() => {
     const dialog = dialogRef.current;
@@ -76,7 +106,9 @@ export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
           <ul className="space-y-1">
             {DASHBOARD_NAV_ITEMS.map((item) => {
               const Icon = NAV_ICON_MAP[item.iconName];
-              const isActive = pathname === item.href;
+              const isActive =
+                pathname === item.href ||
+                (item.href !== '/dashboard' && pathname.startsWith(`${item.href}/`));
               return (
                 <li key={item.href}>
                   <Link
@@ -98,6 +130,39 @@ export function MobileNavDrawer({ open, onClose }: MobileNavDrawerProps) {
             })}
           </ul>
         </nav>
+
+        {activeOrganization ? (
+          <div className="border-t border-beige p-4">
+            <div className="rounded-lg border border-beige bg-ivory/70 p-3 space-y-2">
+              <div className="flex items-center gap-2">
+                <Building2 className="h-4 w-4 shrink-0 text-olive" aria-hidden="true" />
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-medium text-charcoal">
+                    {activeOrganization.name}
+                  </p>
+                  <p className="text-[11px] capitalize text-muted">
+                    Role: {activeOrganization.role}
+                  </p>
+                </div>
+              </div>
+              {memberships.length > 1 ? (
+                <select
+                  aria-label="Switch active organization"
+                  value={activeOrganization.organizationId}
+                  disabled={switchingOrg}
+                  onChange={(e) => void handleOrgSwitch(e.target.value)}
+                  className="min-h-9 w-full rounded-lg border border-beige bg-surface px-2.5 py-1 text-xs font-medium text-charcoal"
+                >
+                  {memberships.map((org) => (
+                    <option key={org.organizationId} value={org.organizationId}>
+                      {org.name} ({org.role})
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
       </div>
     </dialog>
   );
