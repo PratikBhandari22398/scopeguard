@@ -348,7 +348,7 @@ export function ScopeChangesView({
                 <div className="sm:col-span-2">
                   <Button type="submit" size="sm" disabled={isLocking}>
                     <Lock className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                    {isLocking ? 'Locking Baseline...' : 'Lock New Scope Baseline'}
+                    {isLocking ? 'Locking Scope...' : 'Lock Approved Scope'}
                   </Button>
                 </div>
               </form>
@@ -390,7 +390,7 @@ export function ScopeChangesView({
                 />
                 <Button type="submit" size="sm" disabled={isAnalyzing || !activeBaseline}>
                   <GitCompare className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                  {isAnalyzing ? 'Analyzing Scope Delta...' : 'Analyze Scope Changes'}
+                  {isAnalyzing ? 'Checking Changes...' : 'Review Changes'}
                 </Button>
               </form>
             ) : (

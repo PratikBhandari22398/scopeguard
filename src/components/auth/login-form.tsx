@@ -80,7 +80,7 @@ export function LoginForm({ supabaseConfigured }: { supabaseConfigured: boolean 
     <Card>
       <CardHeader className="border-b border-beige">
         <Badge tone={supabaseConfigured ? 'sage' : 'terracotta'} className="w-fit">
-          {supabaseConfigured ? 'Supabase Auth Active' : 'Setup Required (.env.local)'}
+          {supabaseConfigured ? 'Welcome Back' : 'Setup Required (.env.local)'}
         </Badge>
         <CardTitle className="mt-2 text-xl">Sign in to ScopeGuard</CardTitle>
         <CardDescription>

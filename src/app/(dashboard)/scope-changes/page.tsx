@@ -53,10 +53,9 @@ export default async function ScopeChangesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Scope Baseline & Change Intelligence"
-        description="Lock immutable scope baselines, compare new requests with Gemini, assess effort/timeline/cost impact, and record client approvals."
+        title="Scope Changes"
+        description="Lock your approved scope and compare new client requests against it."
         status="implemented"
-        statusLabel="Live Workspace · Step 8"
       />
       <ScopeChangesView
         initialChanges={changesOutcome.data.items}

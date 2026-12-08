@@ -53,10 +53,9 @@ export default async function DeliverablesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Deliverables & Acceptance Criteria"
-        description="Track client deliverables, owners, due dates, progress, and verifiable acceptance criteria across projects."
+        title="Deliverables"
+        description="Track what needs to be delivered, who owns it, and what counts as done."
         status="implemented"
-        statusLabel="Live Workspace · Step 9A"
       />
       <DeliverablesView
         initialItems={deliverablesOutcome.data.items}

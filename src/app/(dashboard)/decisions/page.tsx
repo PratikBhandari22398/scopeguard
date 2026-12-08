@@ -69,10 +69,9 @@ export default async function DecisionsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Decision Intelligence Log"
-        description="Track architectural, scope, and commercial decisions extracted from transcripts or recorded manually with full review history."
+        title="Decisions"
+        description="Keep track of what was agreed, who decided it, and why."
         status="implemented"
-        statusLabel="Live Workspace · Step 7"
       />
       <DecisionsView
         initialItems={decisionsOutcome.data.items}

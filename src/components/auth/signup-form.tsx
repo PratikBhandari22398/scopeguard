@@ -88,7 +88,9 @@ export function SignupForm({ supabaseConfigured }: { supabaseConfigured: boolean
     <Card>
       <CardHeader className="border-b border-beige">
         <Badge tone={supabaseConfigured ? 'sage' : 'terracotta'} className="w-fit">
-          {supabaseConfigured ? 'Supabase Auth Active' : 'Setup Required (.env.local)'}
+          {supabaseConfigured
+            ? 'Create Workspace Account'
+            : 'Setup Required (.env.local)'}
         </Badge>
         <CardTitle className="mt-2 text-xl">Create Workspace Account</CardTitle>
         <CardDescription>

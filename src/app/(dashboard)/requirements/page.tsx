@@ -74,10 +74,9 @@ export default async function RequirementsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Requirements & Evidence Registry"
-        description="Gemini-extracted requirements with verified verbatim quotes, AI classification, human review, and separate stakeholder approval."
+        title="Requirements"
+        description="Review requirements extracted from your meetings and verify their supporting quotes."
         status="implemented"
-        statusLabel="Live Workspace · Step 6"
       />
       <RequirementsView
         initialItems={requirementsOutcome.data.items}

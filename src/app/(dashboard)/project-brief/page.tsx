@@ -55,10 +55,9 @@ export default async function ProjectBriefPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Living Project Brief"
-        description="Dynamic, database-backed project brief combining approved scope, requirements, deliverables, decisions, action items, risks, and client clarifications."
+        title="Project Brief"
+        description="A clear summary of your project's approved scope, decisions, deliverables, and open questions."
         status="implemented"
-        statusLabel="Live Workspace · Step 9C"
       />
       <ProjectBriefView
         initialBrief={briefOutcome.brief}

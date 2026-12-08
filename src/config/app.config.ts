@@ -65,12 +65,11 @@ export const DASHBOARD_NAV_ITEMS: NavItemConfig[] = [
     description: 'Gemini-extracted requirements with verbatim evidence and human review.',
   },
   {
-    label: 'Decision Memory',
+    label: 'Decisions',
     href: '/decisions',
     iconName: 'History',
     status: 'implemented',
-    description:
-      'Chronological record of proposed, accepted, rejected, and superseded decisions.',
+    description: 'Track what was agreed, who decided it, and why.',
   },
   {
     label: 'Scope Changes',

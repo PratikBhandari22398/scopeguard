@@ -161,9 +161,17 @@ export default async function DashboardPage() {
     <div className="space-y-6">
       <PageHeader
         title={`Welcome${auth.user?.fullName ? `, ${auth.user.fullName}` : ''}`}
-        description={`Active workspace: ${auth.activeOrganization?.name ?? 'ScopeGuard'} (${auth.activeOrganization?.role ?? 'member'}).`}
-        status="implemented"
-        statusLabel="Live Workspace · Steps 1–9 Active"
+        description={`Here is what is happening in ${auth.activeOrganization?.name ?? 'your workspace'}.`}
+        actions={
+          auth.activeOrganization?.role !== 'viewer' ? (
+            <Link href="/projects">
+              <Button>
+                <FolderPlus className="h-4 w-4" aria-hidden="true" />
+                Create Project
+              </Button>
+            </Link>
+          ) : undefined
+        }
       />
 
       <DashboardOverview

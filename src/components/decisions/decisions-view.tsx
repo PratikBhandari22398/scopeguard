@@ -388,7 +388,7 @@ export function DecisionsView({
             </Button>
             <Button type="button" onClick={() => setShowCreateForm((v) => !v)}>
               <Plus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              New Decision
+              Add Decision
             </Button>
           </div>
         ) : null}
@@ -672,7 +672,7 @@ export function DecisionsView({
                   <div>
                     <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
                       <History className="h-3.5 w-3.5" aria-hidden="true" />
-                      Immutable Decision History
+                      Decision History
                     </div>
                     {activeDecision.history && activeDecision.history.length > 0 ? (
                       <ul className="mt-2.5 space-y-2">

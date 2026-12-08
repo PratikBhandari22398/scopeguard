@@ -53,10 +53,9 @@ export default async function ActionItemsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Action Items & Commitments"
-        description="Track follow-up owners, due dates, overdue alerts, and transcript-grounded commitments across projects."
+        title="Action Items"
+        description="Follow-up tasks, owners, and due dates from your meetings."
         status="implemented"
-        statusLabel="Live Workspace · Step 9B"
       />
       <ActionItemsView
         initialItems={actionItemsOutcome.data.items}
