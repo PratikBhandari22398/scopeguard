@@ -32,16 +32,28 @@ export default function HomePage() {
             aria-label="Homepage sections"
             className="hidden items-center gap-6 text-sm font-semibold text-graphite md:flex"
           >
-            <a href="#problem" className="hover:text-deep-purple transition-colors">
+            <a
+              href="#problem"
+              className="underline-offset-4 transition-colors hover:text-deep-purple hover:underline"
+            >
               The Problem
             </a>
-            <a href="#how-it-works" className="hover:text-deep-purple transition-colors">
+            <a
+              href="#how-it-works"
+              className="underline-offset-4 transition-colors hover:text-deep-purple hover:underline"
+            >
               How It Works
             </a>
-            <a href="#intelligence" className="hover:text-deep-purple transition-colors">
+            <a
+              href="#intelligence"
+              className="underline-offset-4 transition-colors hover:text-deep-purple hover:underline"
+            >
               Intelligence
             </a>
-            <a href="#teams" className="hover:text-deep-purple transition-colors">
+            <a
+              href="#teams"
+              className="underline-offset-4 transition-colors hover:text-deep-purple hover:underline"
+            >
               Teams
             </a>
           </nav>
@@ -49,16 +61,25 @@ export default function HomePage() {
           <div className="flex shrink-0 items-center gap-2.5">
             <Link
               href="/login"
-              className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }))}
+              className={cn(
+                buttonVariants({ variant: 'secondary', size: 'sm' }),
+                'hover-editorial-sm',
+              )}
             >
               Sign In
             </Link>
             <Link
               href="/register"
-              className={cn(buttonVariants({ variant: 'default', size: 'sm' }))}
+              className={cn(
+                buttonVariants({ variant: 'default', size: 'sm' }),
+                'group hover-editorial-sm',
+              )}
             >
               Get Started
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowRight
+                className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
             </Link>
           </div>
         </div>
@@ -79,7 +100,7 @@ export default function HomePage() {
 
               <h1 className="text-4xl font-extrabold leading-[1.08] tracking-tight text-charcoal sm:text-5xl lg:text-[3.4rem]">
                 Your Projects Deserve{' '}
-                <span className="mt-1 inline-block rounded-xl border-2 border-charcoal bg-lavender px-3 py-0.5 shadow-editorial-sm">
+                <span className="hover-editorial-sm mt-1 inline-block cursor-default rounded-xl border-2 border-charcoal bg-lavender px-3 py-0.5 shadow-editorial-sm">
                   Better Memory.
                 </span>
               </h1>
@@ -92,32 +113,41 @@ export default function HomePage() {
               <div className="flex flex-wrap items-center gap-3.5">
                 <Link
                   href="/register"
-                  className={cn(buttonVariants({ variant: 'default', size: 'lg' }))}
+                  className={cn(
+                    buttonVariants({ variant: 'default', size: 'lg' }),
+                    'group hover-editorial-sm',
+                  )}
                 >
                   Get Started
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowRight
+                    className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
                 </Link>
                 <a
                   href="#how-it-works"
-                  className={cn(buttonVariants({ variant: 'secondary', size: 'lg' }))}
+                  className={cn(
+                    buttonVariants({ variant: 'secondary', size: 'lg' }),
+                    'hover-editorial-sm',
+                  )}
                 >
                   Explore ScopeGuard
                 </a>
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5 pt-2">
-                <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-charcoal bg-surface px-3 py-1.5 text-xs font-bold shadow-editorial-sm">
+                <span className="hover-editorial-sm inline-flex cursor-default items-center gap-1.5 rounded-lg border-2 border-charcoal bg-surface px-3 py-1.5 text-xs font-bold shadow-editorial-sm">
                   <FileText className="h-3.5 w-3.5 text-deep-purple" aria-hidden="true" />
                   Meeting Intelligence
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-charcoal bg-sage px-3 py-1.5 text-xs font-bold shadow-editorial-sm">
+                <span className="hover-editorial-sm inline-flex cursor-default items-center gap-1.5 rounded-lg border-2 border-charcoal bg-sage px-3 py-1.5 text-xs font-bold shadow-editorial-sm">
                   <MessageSquareQuote
                     className="h-3.5 w-3.5 text-charcoal"
                     aria-hidden="true"
                   />
                   Evidence Tracking
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-lg border-2 border-charcoal bg-ivory px-3 py-1.5 text-xs font-bold shadow-editorial-sm">
+                <span className="hover-editorial-sm inline-flex cursor-default items-center gap-1.5 rounded-lg border-2 border-charcoal bg-ivory px-3 py-1.5 text-xs font-bold shadow-editorial-sm">
                   <ShieldCheck className="h-3.5 w-3.5 text-charcoal" aria-hidden="true" />
                   Scope Protection
                 </span>
@@ -126,7 +156,7 @@ export default function HomePage() {
 
             {/* Right-Side Handcrafted ScopeGuard Product Illustration */}
             <div className="lg:col-span-6">
-              <div className="rounded-2xl border-2 border-charcoal bg-surface p-4 shadow-editorial sm:p-5">
+              <div className="hover-editorial rounded-2xl border-2 border-charcoal bg-surface p-4 shadow-editorial sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-charcoal pb-3">
                   <div className="flex items-center gap-2">
                     <span className="h-3 w-3 rounded-full border border-charcoal bg-terracotta" />
@@ -143,7 +173,7 @@ export default function HomePage() {
 
                 <div className="mt-4 space-y-3.5">
                   {/* Requirement Document Ticket */}
-                  <div className="rounded-xl border-2 border-charcoal bg-canvas p-3.5 shadow-editorial-sm">
+                  <div className="hover-editorial-tile rounded-xl border-2 border-charcoal bg-canvas p-3.5 shadow-editorial-sm hover:bg-surface">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-mono text-xs font-extrabold text-deep-purple">
                         REQ-014 · INTEGRATIONS
@@ -164,7 +194,7 @@ export default function HomePage() {
 
                   {/* Evidence Quote + Decision Split */}
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="rounded-xl border-2 border-charcoal bg-ivory p-3">
+                    <div className="hover-editorial-tile rounded-xl border-2 border-charcoal bg-ivory p-3 hover:bg-surface">
                       <div className="flex items-center justify-between gap-1">
                         <span className="font-mono text-[10px] font-bold uppercase text-muted">
                           Verbatim Evidence
@@ -180,7 +210,7 @@ export default function HomePage() {
                       </p>
                     </div>
 
-                    <div className="rounded-xl border-2 border-charcoal bg-surface p-3">
+                    <div className="hover-editorial-tile rounded-xl border-2 border-charcoal bg-surface p-3 hover:bg-lavender/20">
                       <div className="flex items-center justify-between gap-1">
                         <span className="font-mono text-[10px] font-bold uppercase text-muted">
                           Decision Log
@@ -197,7 +227,7 @@ export default function HomePage() {
                   </div>
 
                   {/* Scope Change Alert */}
-                  <div className="rounded-xl border-2 border-charcoal bg-terracotta/15 p-3.5">
+                  <div className="hover-editorial-tile rounded-xl border-2 border-charcoal bg-terracotta/15 p-3.5 hover:bg-terracotta/25">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-charcoal">
                         <AlertTriangle
@@ -248,7 +278,7 @@ export default function HomePage() {
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
-                <div className="rounded-xl border-2 border-charcoal bg-ivory p-5 shadow-editorial-sm">
+                <div className="hover-editorial-sm rounded-xl border-2 border-charcoal bg-ivory p-5 shadow-editorial-sm">
                   <p className="font-mono text-xs font-bold uppercase text-terracotta">
                     Without ScopeGuard
                   </p>
@@ -262,7 +292,7 @@ export default function HomePage() {
                   </ul>
                 </div>
 
-                <div className="rounded-xl border-2 border-charcoal bg-lavender/45 p-5 shadow-editorial-sm">
+                <div className="hover-editorial-sm rounded-xl border-2 border-charcoal bg-lavender/45 p-5 shadow-editorial-sm hover:bg-lavender/60">
                   <p className="font-mono text-xs font-bold uppercase text-deep-purple">
                     With ScopeGuard
                   </p>
@@ -316,11 +346,11 @@ export default function HomePage() {
               <div
                 key={item.step}
                 className={cn(
-                  'rounded-xl border-2 border-charcoal p-5 shadow-editorial',
+                  'group hover-editorial rounded-xl border-2 border-charcoal p-5 shadow-editorial',
                   item.bg,
                 )}
               >
-                <span className="inline-block rounded-md border-2 border-charcoal bg-charcoal px-2.5 py-0.5 font-mono text-xs font-bold text-lavender">
+                <span className="inline-block rounded-md border-2 border-charcoal bg-charcoal px-2.5 py-0.5 font-mono text-xs font-bold text-lavender transition-colors duration-150 group-hover:bg-lavender group-hover:text-charcoal">
                   STEP {item.step}
                 </span>
                 <h3 className="mt-4 text-lg font-extrabold text-charcoal">
@@ -339,7 +369,7 @@ export default function HomePage() {
         >
           <div className="mx-auto max-w-6xl space-y-10 px-4 sm:px-6">
             {/* 4. Meeting-to-Scope Intelligence */}
-            <div className="grid gap-6 rounded-2xl border-2 border-charcoal bg-surface p-6 shadow-editorial lg:grid-cols-12 lg:items-center">
+            <div className="hover-editorial grid gap-6 rounded-2xl border-2 border-charcoal bg-surface p-6 shadow-editorial lg:grid-cols-12 lg:items-center">
               <div className="space-y-3 lg:col-span-7">
                 <Badge tone="sage">MEETING-TO-SCOPE INTELLIGENCE</Badge>
                 <h3 className="text-2xl font-extrabold text-charcoal">
@@ -351,7 +381,7 @@ export default function HomePage() {
                   topics recur across multiple calls.
                 </p>
               </div>
-              <div className="rounded-xl border-2 border-charcoal bg-canvas p-4 font-mono text-xs lg:col-span-5">
+              <div className="hover-editorial-tile rounded-xl border-2 border-charcoal bg-canvas p-4 font-mono text-xs lg:col-span-5">
                 <p className="font-bold text-deep-purple">PARSED TURN · 00:08:15</p>
                 <p className="mt-2 text-charcoal">
                   &ldquo;Weekly CSV exports are mandatory for Phase 1 finance
@@ -366,9 +396,12 @@ export default function HomePage() {
 
             {/* 5 & 6. Evidence/Decision + Scope Change Intelligence */}
             <div className="grid gap-6 lg:grid-cols-2">
-              <div className="rounded-2xl border-2 border-charcoal bg-surface p-6 shadow-editorial">
+              <div className="group hover-editorial rounded-2xl border-2 border-charcoal bg-surface p-6 shadow-editorial">
                 <div className="flex items-center gap-2">
-                  <GitBranch className="h-5 w-5 text-deep-purple" aria-hidden="true" />
+                  <GitBranch
+                    className="h-5 w-5 text-deep-purple transition-transform duration-150 group-hover:scale-110"
+                    aria-hidden="true"
+                  />
                   <Badge tone="lavender">EVIDENCE & DECISION INTELLIGENCE</Badge>
                 </div>
                 <h3 className="mt-4 text-xl font-extrabold text-charcoal">
@@ -381,9 +414,12 @@ export default function HomePage() {
                 </p>
               </div>
 
-              <div className="rounded-2xl border-2 border-charcoal bg-surface p-6 shadow-editorial">
+              <div className="group hover-editorial rounded-2xl border-2 border-charcoal bg-surface p-6 shadow-editorial">
                 <div className="flex items-center gap-2">
-                  <GitCompare className="h-5 w-5 text-terracotta" aria-hidden="true" />
+                  <GitCompare
+                    className="h-5 w-5 text-terracotta transition-transform duration-150 group-hover:scale-110"
+                    aria-hidden="true"
+                  />
                   <Badge tone="terracotta">SCOPE CHANGE INTELLIGENCE</Badge>
                 </div>
                 <h3 className="mt-4 text-xl font-extrabold text-charcoal">
@@ -439,9 +475,12 @@ export default function HomePage() {
               ].map((card) => (
                 <div
                   key={card.title}
-                  className="rounded-xl border-2 border-charcoal bg-canvas p-4"
+                  className="group hover-editorial-tile rounded-xl border-2 border-charcoal bg-canvas p-4 hover:bg-surface"
                 >
-                  <card.icon className="h-4 w-4 text-deep-purple" aria-hidden="true" />
+                  <card.icon
+                    className="h-4 w-4 text-deep-purple transition-transform duration-150 group-hover:scale-110"
+                    aria-hidden="true"
+                  />
                   <p className="mt-2 text-sm font-bold text-charcoal">{card.title}</p>
                   <p className="mt-1 text-xs text-graphite">{card.text}</p>
                 </div>
@@ -452,7 +491,7 @@ export default function HomePage() {
 
         {/* 8. FINAL CTA */}
         <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
-          <div className="rounded-2xl border-2 border-charcoal bg-lavender p-8 text-center shadow-editorial sm:p-12">
+          <div className="hover-editorial rounded-2xl border-2 border-charcoal bg-lavender p-8 text-center shadow-editorial sm:p-12">
             <Badge tone="charcoal" className="font-mono text-[11px]">
               READY FOR PROTECTED DELIVERY
             </Badge>
@@ -466,14 +505,23 @@ export default function HomePage() {
             <div className="mt-7 flex flex-wrap justify-center gap-3">
               <Link
                 href="/register"
-                className={cn(buttonVariants({ variant: 'default', size: 'lg' }))}
+                className={cn(
+                  buttonVariants({ variant: 'default', size: 'lg' }),
+                  'group hover-editorial-sm',
+                )}
               >
                 Get Started
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                <ArrowRight
+                  className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
               </Link>
               <Link
                 href="/login"
-                className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}
+                className={cn(
+                  buttonVariants({ variant: 'outline', size: 'lg' }),
+                  'hover-editorial-sm',
+                )}
               >
                 Sign In to Workspace
               </Link>
@@ -490,16 +538,28 @@ export default function HomePage() {
             <p className="text-xs font-medium text-muted">{APP_CONFIG.tagline}</p>
           </div>
           <div className="flex flex-wrap items-center gap-5 text-xs font-semibold text-graphite">
-            <a href="#problem" className="hover:text-charcoal">
+            <a
+              href="#problem"
+              className="underline-offset-4 transition-colors hover:text-charcoal hover:underline"
+            >
               The Problem
             </a>
-            <a href="#how-it-works" className="hover:text-charcoal">
+            <a
+              href="#how-it-works"
+              className="underline-offset-4 transition-colors hover:text-charcoal hover:underline"
+            >
               How It Works
             </a>
-            <Link href="/login" className="hover:text-charcoal">
+            <Link
+              href="/login"
+              className="underline-offset-4 transition-colors hover:text-charcoal hover:underline"
+            >
               Sign In
             </Link>
-            <Link href="/register" className="hover:text-charcoal">
+            <Link
+              href="/register"
+              className="underline-offset-4 transition-colors hover:text-charcoal hover:underline"
+            >
               Create Workspace
             </Link>
           </div>
