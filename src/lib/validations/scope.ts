@@ -41,3 +41,27 @@ export const scopeApprovalInputSchema = z.object({
   status: approvalStatusSchema,
   decisionNotes: z.string().trim().max(2000).optional(),
 });
+
+export const createScopeBaselineSchema = z.object({
+  label: z.string().trim().min(2, 'Baseline label is required.').max(120),
+  approvalNotes: z.string().trim().max(2000).nullable().optional(),
+});
+
+export const analyzeScopeSchema = z.object({
+  projectId: z.string().uuid('Valid projectId is required.'),
+  meetingId: z.string().uuid().nullable().optional(),
+  proposedRequestText: z.string().trim().max(12000).nullable().optional(),
+});
+
+export const reviewScopeChangeSchema = z.object({
+  reviewStatus: z.enum(['approved', 'rejected', 'pending_review']),
+  reviewNotes: z.string().trim().max(2000).nullable().optional(),
+});
+
+export const scopeChangeListQuerySchema = z.object({
+  projectId: z.string().uuid().optional(),
+  reviewStatus: approvalStatusSchema.optional(),
+  classification: scopeChangeClassificationSchema.optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+});
