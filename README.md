@@ -1,124 +1,117 @@
 # ScopeGuard
 
-> **"Your project's memory. Your scope's protection."**
+> **Your project's memory. Your scope's protection.**
 
-ScopeGuard is an **AI-Powered Project Scope Intelligence Platform** built by **Team DUO** (2 developers) that transforms unstructured client conversations into structured project requirements, maintains persistent project memory, tracks decisions and evidence, and identifies scope changes against an approved project baseline.
-
----
-
-## Problem Statement
-
-Agencies, product studios, and engineering teams lose alignment across scattered client calls, chat notes, and documents. Decisions get forgotten, requirements stay ambiguous, and new client requests silently creep into delivery without formal change tracking.
-
-## Product Solution & Core Intelligence Engines
-
-ScopeGuard organizes delivery governance around three intelligence engines:
-
-1. **Meeting-to-Scope Intelligence**: Converts meeting transcripts (and planned Whisper audio transcriptions) into structured requirements, deliverables, acceptance criteria, and action items.
-2. **Evidence & Decision Intelligence**: Backs requirements with verbatim transcript quotes, speaker attribution, and timestamps while maintaining a chronological decision ledger.
-3. **Scope Change Intelligence**: Compares incoming requests against immutable approved scope baselines (`scope_versions`) and classifies deltas (`added`, `modified`, `removed`, `clarification`, `contradiction`, `pending`).
+ScopeGuard helps software agencies, freelancers, and project teams turn client conversations into clear, verified requirements, preserve important decisions, and protect approved scope baselines from scope creep.
 
 ---
 
-## Current Implementation Status (Phase 1 Foundation)
+## Problem & Solution
 
-We clearly separate what is **implemented**, **scaffolded**, and **planned**:
+- **The Problem**: Critical scope agreements get buried in meeting calls, emails, and scattered notes. Teams absorb unpaid work or face client disputes when nobody can prove what was agreed.
+- **The Solution**: ScopeGuard ingests meeting transcripts, extracts grounded requirements and decisions with verbatim speaker quotes, enforces a strict separation between **AI Confidence**, **Human Review**, and **Client Approval**, and compares new incoming requests against locked scope baselines.
 
-| Area                                                                    | Status                       | Notes                                                                                           |
-| ----------------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------- |
-| Next.js App Router + Strict TypeScript + Tailwind v4                    | **Implemented**              | Editorial warm theme, responsive shell, accessible native `<dialog>` modals                     |
-| Quality & CI Tooling                                                    | **Implemented**              | ESLint, Prettier, TypeScript strict check, Vitest unit/integration tests, GitHub Actions CI     |
-| `GET /api/health`                                                       | **Implemented**              | Reports service metadata & env readiness without leaking secrets                                |
-| Dashboard & 10 Workspace Routes                                         | **Scaffolded**               | Navigable UI with clearly labeled demo/sample data & validated preview forms                    |
-| Domain Types & Zod Schemas                                              | **Implemented / Scaffolded** | Separates AI confidence, evidence availability, human review, and client approval               |
-| PostgreSQL 16-Table Schema & RLS                                        | **Scaffolded**               | Migration-ready SQL in `supabase/migrations/20261206000001_initial_schema.sql`                  |
-| OpenRouter AI & Whisper Abstractions                                    | **Scaffolded**               | Provider interfaces, Zod output schemas, and dev-only `MockAIProvider` (no live paid calls yet) |
-| Domain API Routes (`/api/projects`, `/api/meetings`, `/api/ai/*`, etc.) | **Scaffolded**               | Validate requests with Zod (`400` on invalid) and honestly return `501 Not Implemented`         |
-| Supabase Auth, DB Persistence, Live AI, Google Meet                     | **Planned**                  | Scheduled across Phases 2–9                                                                     |
+---
+
+## Core Features
+
+- **Multi-Tenant Organizations & RBAC**: Workspace onboarding, team invitations, organization switching, and role permissions (`owner`, `admin`, `member`, `viewer`; project `lead`, `editor`, `viewer`).
+- **Projects & Meetings**: Full project lifecycle, manual meeting creation, and multi-format transcript upload (`.txt`, `.md`, `.vtt`, `.srt`, `.docx`, `.json`).
+- **Gemini AI Requirement & Evidence Extraction**: Server-side extraction via `@google/genai` (`GEMINI_MODEL=gemini-3.5-flash-lite`) with verbatim quote verification, speaker/timestamp references, deduplication, and cross-meeting contradiction detection.
+- **Decision Log**: Record or extract project decisions with `proposed` → `accepted` / `rejected` / `superseded` lifecycle and append-only `decision_history`.
+- **Scope Baselines & Change Intelligence**: Lock immutable `scope_versions`, compare incoming requests against the active baseline, inspect effort/timeline/cost/dependency impact with certainty labels (`measured`, `estimated`, `unknown`), and record approvals via `scope_approvals`.
+- **Deliverables & Acceptance Criteria**: Track deliverables, owners, due dates, and interactive acceptance criteria with automatic progress calculation.
+- **Action Items**: Extract follow-ups from meeting transcripts or manage them manually with priority and overdue indicators.
+- **Living Project Brief & Clarifications**: Dynamically generated database-backed brief with client clarification tracking and print/PDF export.
+
+---
+
+## Visual Verification & Screenshots
+
+Headless Chrome CDP screenshots (`home-1440.png`, `home-390.png`, `login-1440.png`, `login-390.png`) were captured and verified across `1440px`, `1280px`, `768px`, `390px`, and `360px` viewports with zero horizontal overflow and zero console/network errors. See [UI_UX_AND_BROWSER_AUDIT.md](docs/UI_UX_AND_BROWSER_AUDIT.md).
 
 ---
 
 ## Technology Stack
 
-- **Frontend**: Next.js (App Router), React, TypeScript (strict), Tailwind CSS v4, shadcn/ui-style primitives, Lucide React, React Hook Form, Zod
-- **Backend**: Next.js Route Handlers, Service Layer (`src/services/`), Repository Layer (`src/repositories/`)
-- **Database & Auth**: Supabase + PostgreSQL with Row Level Security (RLS)
-- **AI Gateway**: OpenRouter provider abstraction + Zod structured-output validation
-- **Transcription**: Whisper-compatible transcription interface (`src/lib/transcription/`)
-- **Deployment & CI**: Vercel-ready build + GitHub Actions (`ci.yml`, `pull-request-checks.yml`)
+- **Framework**: Next.js 16.5.0 (App Router, Turbopack), React 19, TypeScript (strict mode)
+- **Styling & UI**: Tailwind CSS v4, Lucide icons, React Hook Form + Zod
+- **Database, Auth & Storage**: Supabase (PostgreSQL, Row-Level Security, Supabase Auth, Supabase Storage)
+- **AI**: Google Gemini API via `@google/genai` (server-side only)
+- **Testing**: Vitest, React Testing Library, Chrome CDP verification
 
 ---
 
-## Directory Structure
+## Architecture Overview
 
-```text
-scopeguard/
-├── .github/                  # CI workflows, PR/Issue templates, CONTRIBUTING, CODEOWNERS
-├── docs/                     # Architecture, DB, API, feature specs, security, ADRs, workflows
-├── public/                   # Static icons & image guidelines
-├── scripts/                  # check-env.ts & validate-project.ts
-├── supabase/                 # config.toml, migrations/, seed.sql
-├── tests/                    # unit/, integration/, e2e/
-└── src/
-    ├── app/                  # App Router pages ((auth), (dashboard), api/)
-    ├── components/           # UI primitives, shell layout, domain preview views
-    ├── config/               # app.config.ts (brand, Team DUO, nav items, upload limits)
-    ├── features/             # 13 independent feature module boundaries
-    ├── hooks/                # Reusable React hooks (useDebounce, useDisclosure)
-    ├── lib/                  # supabase/, ai/, transcription/, validations/, security/, data/
-    ├── repositories/         # Data access interfaces & Supabase repository stubs
-    ├── services/             # Application services
-    └── types/                # Strict TypeScript domain & database types
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DATABASE.md](docs/DATABASE.md) for full architecture and ER diagrams.
+
+- **Presentation**: Next.js App Router pages (`src/app/`) and client components (`src/components/`)
+- **API Layer**: Authenticated Route Handlers (`src/app/api/`) enforcing Zod validation and `requireActiveOrgApiAuth()`
+- **Services & Repositories**: Domain services (`src/services/`) and Supabase repositories (`src/repositories/`)
+- **Database Security**: PostgreSQL RLS + `SECURITY DEFINER` RPCs (`create_organization_with_owner`, `accept_organization_invitation`, `lock_scope_version_with_approval`, `review_scope_change_tx`)
+
+---
+
+## Installation & Local Development
+
+### Prerequisites
+
+- Node.js `>= 20` and `npm`
+- A Supabase project with migrations `000001`–`000007` applied
+- A Google Gemini API key
+
+### Setup
+
+```bash
+git clone https://github.com/PratikBhandari22398/scopeguard.git
+cd scopeguard
+npm install
+cp .env.example .env.local
+```
+
+Configure `.env.local`:
+
+| Variable                               | Required     | Scope       | Description                                                            |
+| :------------------------------------- | :----------- | :---------- | :--------------------------------------------------------------------- |
+| `NEXT_PUBLIC_APP_URL`                  | Yes          | Public      | App origin (e.g., `http://localhost:3000`)                             |
+| `NEXT_PUBLIC_SUPABASE_URL`             | Yes          | Public      | Supabase project URL                                                   |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Yes          | Public      | Supabase publishable/anon key                                          |
+| `GEMINI_API_KEY`                       | Yes (for AI) | Server-only | Google Gemini API key                                                  |
+| `GEMINI_MODEL`                         | Optional     | Server-only | Defaults to `gemini-2.5-flash` (verified with `gemini-3.5-flash-lite`) |
+| `SUPABASE_SERVICE_ROLE_KEY`            | Optional     | Server-only | Required only for automated admin/email dispatch                       |
+
+Run locally:
+
+```bash
+npm run dev
 ```
 
 ---
 
-## Local Installation & Commands
+## Testing & Verification
 
-1. **Clone & install**:
-   ```bash
-   git clone https://github.com/PratikBhandari22398/scopeguard.git
-   cd scopeguard
-   npm install
-   ```
-2. **Environment setup**:
-   ```bash
-   cp .env.example .env.local
-   npm run check:env
-   ```
-3. **Run development server**:
-   ```bash
-   npm run dev
-   ```
-4. **Run quality checks**:
-   ```bash
-   npm run lint
-   npm run typecheck
-   npm test
-   npm run validate:project
-   npm run build
-   ```
+```bash
+npm run format:check
+npm run typecheck
+npm run lint
+npm test
+npm run validate:project
+npm run build
+npx tsx scripts/smoke-gemini.ts
+```
+
+See [docs/TESTING.md](docs/TESTING.md) for detailed test coverage and browser verification instructions.
 
 ---
 
-## Database Setup (Supabase)
+## Deployment
 
-1. Review the schema plan in [docs/database/database-overview.md](docs/database/database-overview.md) and [supabase/migrations/20261206000001_initial_schema.sql](supabase/migrations/20261206000001_initial_schema.sql).
-2. Connect a Supabase project (local via `supabase start` or hosted Supabase) and populate `.env.local` keys.
-3. Apply migrations before enabling Phase 2 persistence.
+See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for step-by-step Vercel + Supabase deployment instructions.
 
 ---
 
-## Git Workflow & Collaboration
+## Security & Contributing
 
-ScopeGuard uses `main` (stable), `develop` (shared integration), and short-lived `feature/*`, `fix/*`, `docs/*`, and `chore/*` branches.
-See [docs/development/two-developer-workflow.md](docs/development/two-developer-workflow.md) and [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md).
-
----
-
-## Documentation & Roadmap
-
-- [Architecture Overview](docs/architecture/overview.md) & [Folder Structure](docs/architecture/folder-structure.md)
-- [Development Setup](docs/development/setup.md) & [Git Workflow](docs/development/git-workflow.md)
-- [Security Baseline](docs/security/security-baseline.md)
-- [Roadmap](docs/roadmap.md) & [Detailed Development Roadmap](docs/development/development-roadmap.md)
+- **Security**: Multi-tenant RLS isolation, server-only AI keys, DB-level protection on `client_approval_status`, upload MIME/size enforcement, and strict Zod input validation. See [docs/SECURITY.md](docs/SECURITY.md).
+- **Contributing**: See [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md).

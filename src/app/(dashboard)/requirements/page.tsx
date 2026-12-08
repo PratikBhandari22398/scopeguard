@@ -52,7 +52,7 @@ export default async function RequirementsPage() {
           organizationId: auth.activeOrganization.organizationId,
           organizationRole: auth.activeOrganization.role,
         },
-        { page: 1, pageSize: 100, sortBy: 'newest' },
+        { page: 1, pageSize: 25, sortBy: 'newest' },
       )
       .then((data) => ({ data, error: null as string | null }))
       .catch((err) => ({
@@ -60,7 +60,7 @@ export default async function RequirementsPage() {
           items: [],
           total: 0,
           page: 1,
-          pageSize: 100,
+          pageSize: 25,
           totalPages: 1,
           stats: EMPTY_STATS,
         },
@@ -74,14 +74,16 @@ export default async function RequirementsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Requirements & Evidence Registry"
-        description="Gemini-extracted requirements with verified verbatim quotes, AI classification, human review, and separate stakeholder approval."
+        title="Requirements"
+        description="Review requirements extracted from your meetings and verify their supporting quotes."
         status="implemented"
-        statusLabel="Live Workspace · Step 6"
       />
       <RequirementsView
         initialItems={requirementsOutcome.data.items}
         initialStats={requirementsOutcome.data.stats}
+        initialPage={requirementsOutcome.data.page}
+        initialTotal={requirementsOutcome.data.total}
+        initialTotalPages={requirementsOutcome.data.totalPages}
         projects={projectsOutcome.data.items}
         canWrite={canWrite}
         loadError={loadError}

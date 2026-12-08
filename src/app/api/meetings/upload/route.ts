@@ -1,11 +1,15 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { requireActiveOrgApiAuth } from '@/lib/auth/api-guard';
+import { validationErrorResponse } from '@/lib/utils/api-response';
+import { handleMeetingApiError } from '@/lib/utils/meeting-api';
 import { uploadMeetingTranscriptSchema } from '@/lib/validations/meeting';
-import {
-  notImplementedResponse,
-  validationErrorResponse,
-} from '@/lib/utils/api-response';
+import { SupabaseMeetingRepository } from '@/repositories/meetings/meeting.repository';
+import { MeetingService } from '@/services/meetings/meeting.service';
 
 export async function POST(request: NextRequest) {
+  const auth = await requireActiveOrgApiAuth();
+  if (!auth.ok) return auth.response;
+
   let body: unknown;
   try {
     body = await request.json();
@@ -21,10 +25,24 @@ export async function POST(request: NextRequest) {
     return validationErrorResponse(parsed.error);
   }
 
-  return notImplementedResponse({
-    endpoint: 'POST /api/meetings/upload',
-    plannedPhase: 'Phase 3: Meeting Intelligence',
-    message:
-      'Transcript upload validated, but Supabase Storage and async processing pipeline are not connected yet.',
-  });
+  try {
+    const service = new MeetingService(new SupabaseMeetingRepository());
+    const meeting = await service.createMeeting(
+      {
+        userId: auth.user.id,
+        organizationId: auth.activeOrganization.organizationId,
+        organizationRole: auth.activeOrganization.role,
+      },
+      parsed.data.projectId,
+      {
+        title: parsed.data.meetingTitle,
+        sourceType: 'manual_transcript',
+        participants: parsed.data.participants,
+        transcriptText: parsed.data.transcriptText,
+      },
+    );
+    return NextResponse.json({ meeting }, { status: 201 });
+  } catch (error) {
+    return handleMeetingApiError(error);
+  }
 }

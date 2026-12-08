@@ -42,6 +42,9 @@ export function MeetingAnalysisPanel({
   const [runs, setRuns] = React.useState<AiExtractionRun[]>(initialRuns);
   const [loadingRuns, setLoadingRuns] = React.useState(initialRuns.length === 0);
   const [analyzing, setAnalyzing] = React.useState(false);
+  const [extractingKind, setExtractingKind] = React.useState<
+    'decisions' | 'action-items' | null
+  >(null);
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [extractedSummary, setExtractedSummary] = React.useState<{
@@ -71,7 +74,45 @@ export function MeetingAnalysisPanel({
   }, [meetingId]);
 
   const latestRun = runs[0] ?? null;
-  const canRun = canWrite && transcriptReady && transcriptLength >= 30 && !analyzing;
+  const canRun =
+    canWrite &&
+    transcriptReady &&
+    transcriptLength >= 30 &&
+    !analyzing &&
+    extractingKind === null;
+
+  const runSecondaryExtraction = async (kind: 'decisions' | 'action-items') => {
+    setError(null);
+    setNotice(null);
+    setExtractingKind(kind);
+    try {
+      const endpoint =
+        kind === 'decisions'
+          ? `/api/projects/${projectId}/decisions/extract`
+          : `/api/meetings/${meetingId}/extract-action-items`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:
+          kind === 'decisions'
+            ? JSON.stringify({ meetingId, includeRequirements: false })
+            : undefined,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data?.error?.message ?? `Failed to extract ${kind}.`);
+        return;
+      }
+      const createdCount = Array.isArray(data.created) ? data.created.length : 0;
+      const skipped =
+        typeof data.skippedDuplicates === 'number' ? data.skippedDuplicates : 0;
+      setNotice(
+        `Extracted ${createdCount} new ${kind === 'decisions' ? 'decision(s)' : 'action item(s)'} via ${data.model ?? 'Gemini'} (${skipped} duplicate(s) skipped).`,
+      );
+    } finally {
+      setExtractingKind(null);
+    }
+  };
 
   const runAnalysis = async (forceRerun = false) => {
     setError(null);
@@ -126,11 +167,11 @@ export function MeetingAnalysisPanel({
 
   return (
     <Card>
-      <CardHeader className="border-b border-beige">
+      <CardHeader className="border-b-2 border-charcoal bg-lavender/25">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-olive" aria-hidden="true" />
+              <Sparkles className="h-4 w-4 text-deep-purple" aria-hidden="true" />
               AI Requirement &amp; Evidence Extraction (Gemini)
             </CardTitle>
             <CardDescription>
@@ -168,6 +209,30 @@ export function MeetingAnalysisPanel({
 
             <Button
               type="button"
+              variant="outline"
+              size="sm"
+              disabled={!canRun}
+              onClick={() => void runSecondaryExtraction('decisions')}
+            >
+              {extractingKind === 'decisions'
+                ? 'Extracting Decisions...'
+                : 'Extract Decisions'}
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!canRun}
+              onClick={() => void runSecondaryExtraction('action-items')}
+            >
+              {extractingKind === 'action-items'
+                ? 'Extracting Actions...'
+                : 'Extract Action Items'}
+            </Button>
+
+            <Button
+              type="button"
               disabled={!canRun}
               onClick={() => void runAnalysis(false)}
             >
@@ -188,6 +253,24 @@ export function MeetingAnalysisPanel({
       </CardHeader>
 
       <CardContent className="space-y-4 pt-4">
+        {analyzing || extractingKind ? (
+          <div
+            role="status"
+            className="flex items-center gap-3 rounded-xl border-2 border-charcoal bg-lavender/45 px-4 py-3 text-xs font-semibold text-charcoal shadow-editorial-sm"
+          >
+            <Loader2
+              className="h-4 w-4 shrink-0 animate-spin text-deep-purple"
+              aria-hidden="true"
+            />
+            <span>
+              {analyzing
+                ? 'Analyzing transcript · Extracting requirements, finding verbatim evidence, and checking contradictions...'
+                : extractingKind === 'decisions'
+                  ? 'Extracting grounded project decisions and speaker evidence...'
+                  : 'Extracting follow-up action items, owners, and due dates...'}
+            </span>
+          </div>
+        ) : null}
         {!transcriptReady || transcriptLength < 30 ? (
           <p className="rounded-lg border border-beige bg-ivory/60 px-3 py-2 text-xs text-muted">
             {!canWrite

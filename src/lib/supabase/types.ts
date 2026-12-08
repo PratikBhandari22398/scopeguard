@@ -48,6 +48,12 @@ export type ApprovalStatus = 'draft' | 'pending_review' | 'approved' | 'rejected
 
 export type DecisionStatus =
   'active' | 'superseded' | 'revoked' | 'pending_clarification';
+export type DecisionLifecycleStatus = 'proposed' | 'accepted' | 'rejected' | 'superseded';
+export type DecisionHistoryAction =
+  'created' | 'accepted' | 'rejected' | 'superseded' | 'edited' | 'reopened';
+export type ImpactCertainty = 'measured' | 'estimated' | 'unknown';
+export type DeliverableStatus = 'pending' | 'in_progress' | 'completed' | 'blocked';
+export type ActionItemPriority = 'low' | 'medium' | 'high' | 'critical';
 
 export type ScopeChangeClassification =
   'added' | 'modified' | 'removed' | 'clarification' | 'contradiction' | 'pending';
@@ -902,40 +908,82 @@ export interface Database {
       decisions: {
         Row: {
           id: string;
+          organization_id: string;
           project_id: string;
           meeting_id: string | null;
+          requirement_id: string | null;
           title: string;
           rationale: string;
           decided_by_label: string | null;
           decided_at: string;
           status: DecisionStatus;
+          lifecycle_status: DecisionLifecycleStatus;
+          owner_user_id: string | null;
+          evidence_quote: string | null;
+          speaker: string | null;
+          timestamp_label: string | null;
+          extraction_run_id: string | null;
+          ai_confidence: number | null;
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          review_notes: string | null;
+          created_by: string | null;
           supersedes_decision_id: string | null;
+          deleted_at: string | null;
           created_at: string;
           updated_at: string;
         };
         Insert: {
           id?: string;
+          organization_id: string;
           project_id: string;
           meeting_id?: string | null;
+          requirement_id?: string | null;
           title: string;
           rationale: string;
           decided_by_label?: string | null;
           decided_at?: string;
           status?: DecisionStatus;
+          lifecycle_status?: DecisionLifecycleStatus;
+          owner_user_id?: string | null;
+          evidence_quote?: string | null;
+          speaker?: string | null;
+          timestamp_label?: string | null;
+          extraction_run_id?: string | null;
+          ai_confidence?: number | null;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          review_notes?: string | null;
+          created_by?: string | null;
           supersedes_decision_id?: string | null;
+          deleted_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
         Update: {
           id?: string;
+          organization_id?: string;
           project_id?: string;
           meeting_id?: string | null;
+          requirement_id?: string | null;
           title?: string;
           rationale?: string;
           decided_by_label?: string | null;
           decided_at?: string;
           status?: DecisionStatus;
+          lifecycle_status?: DecisionLifecycleStatus;
+          owner_user_id?: string | null;
+          evidence_quote?: string | null;
+          speaker?: string | null;
+          timestamp_label?: string | null;
+          extraction_run_id?: string | null;
+          ai_confidence?: number | null;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          review_notes?: string | null;
+          created_by?: string | null;
           supersedes_decision_id?: string | null;
+          deleted_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -963,39 +1011,104 @@ export interface Database {
           },
         ];
       };
+      decision_history: {
+        Row: {
+          id: string;
+          organization_id: string;
+          project_id: string;
+          decision_id: string;
+          actor_user_id: string | null;
+          action: DecisionHistoryAction;
+          previous_status: string | null;
+          new_status: string;
+          notes: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          project_id: string;
+          decision_id: string;
+          actor_user_id?: string | null;
+          action: DecisionHistoryAction;
+          previous_status?: string | null;
+          new_status: string;
+          notes?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          project_id?: string;
+          decision_id?: string;
+          actor_user_id?: string | null;
+          action?: DecisionHistoryAction;
+          previous_status?: string | null;
+          new_status?: string;
+          notes?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'decision_history_decision_id_fkey';
+            columns: ['decision_id'];
+            isOneToOne: false;
+            referencedRelation: 'decisions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       deliverables: {
         Row: {
           id: string;
+          organization_id: string;
           project_id: string;
           requirement_id: string | null;
           title: string;
           description: string | null;
           due_date: string | null;
           approval_status: ApprovalStatus;
+          status: DeliverableStatus;
+          owner_user_id: string | null;
+          owner_name: string | null;
+          progress_percent: number;
+          created_by: string | null;
           deleted_at: string | null;
           created_at: string;
           updated_at: string;
         };
         Insert: {
           id?: string;
+          organization_id: string;
           project_id: string;
           requirement_id?: string | null;
           title: string;
           description?: string | null;
           due_date?: string | null;
           approval_status?: ApprovalStatus;
+          status?: DeliverableStatus;
+          owner_user_id?: string | null;
+          owner_name?: string | null;
+          progress_percent?: number;
+          created_by?: string | null;
           deleted_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
         Update: {
           id?: string;
+          organization_id?: string;
           project_id?: string;
           requirement_id?: string | null;
           title?: string;
           description?: string | null;
           due_date?: string | null;
           approval_status?: ApprovalStatus;
+          status?: DeliverableStatus;
+          owner_user_id?: string | null;
+          owner_name?: string | null;
+          progress_percent?: number;
+          created_by?: string | null;
           deleted_at?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -1020,6 +1133,8 @@ export interface Database {
       acceptance_criteria: {
         Row: {
           id: string;
+          organization_id: string;
+          project_id: string;
           deliverable_id: string;
           statement: string;
           is_met: boolean;
@@ -1030,6 +1145,8 @@ export interface Database {
         };
         Insert: {
           id?: string;
+          organization_id: string;
+          project_id: string;
           deliverable_id: string;
           statement: string;
           is_met?: boolean;
@@ -1040,6 +1157,8 @@ export interface Database {
         };
         Update: {
           id?: string;
+          organization_id?: string;
+          project_id?: string;
           deliverable_id?: string;
           statement?: string;
           is_met?: boolean;
@@ -1061,42 +1180,69 @@ export interface Database {
       action_items: {
         Row: {
           id: string;
+          organization_id: string;
           project_id: string;
           requirement_id: string | null;
           meeting_id: string | null;
+          decision_id: string | null;
           title: string;
+          description: string | null;
+          priority: ActionItemPriority;
           assignee_name: string | null;
           assignee_user_id: string | null;
           due_date: string | null;
           status: ActionItemStatus;
+          source_quote: string | null;
+          speaker: string | null;
+          timestamp_label: string | null;
+          extraction_run_id: string | null;
+          created_by: string | null;
           deleted_at: string | null;
           created_at: string;
           updated_at: string;
         };
         Insert: {
           id?: string;
+          organization_id: string;
           project_id: string;
           requirement_id?: string | null;
           meeting_id?: string | null;
+          decision_id?: string | null;
           title: string;
+          description?: string | null;
+          priority?: ActionItemPriority;
           assignee_name?: string | null;
           assignee_user_id?: string | null;
           due_date?: string | null;
           status?: ActionItemStatus;
+          source_quote?: string | null;
+          speaker?: string | null;
+          timestamp_label?: string | null;
+          extraction_run_id?: string | null;
+          created_by?: string | null;
           deleted_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
         Update: {
           id?: string;
+          organization_id?: string;
           project_id?: string;
           requirement_id?: string | null;
           meeting_id?: string | null;
+          decision_id?: string | null;
           title?: string;
+          description?: string | null;
+          priority?: ActionItemPriority;
           assignee_name?: string | null;
           assignee_user_id?: string | null;
           due_date?: string | null;
           status?: ActionItemStatus;
+          source_quote?: string | null;
+          speaker?: string | null;
+          timestamp_label?: string | null;
+          extraction_run_id?: string | null;
+          created_by?: string | null;
           deleted_at?: string | null;
           created_at?: string;
           updated_at?: string;
@@ -1128,6 +1274,7 @@ export interface Database {
       scope_versions: {
         Row: {
           id: string;
+          organization_id: string;
           project_id: string;
           version_number: number;
           label: string;
@@ -1140,6 +1287,7 @@ export interface Database {
         };
         Insert: {
           id?: string;
+          organization_id: string;
           project_id: string;
           version_number: number;
           label: string;
@@ -1152,6 +1300,7 @@ export interface Database {
         };
         Update: {
           id?: string;
+          organization_id?: string;
           project_id?: string;
           version_number?: number;
           label?: string;
@@ -1175,49 +1324,91 @@ export interface Database {
       scope_changes: {
         Row: {
           id: string;
+          organization_id: string;
           project_id: string;
           base_version_id: string | null;
           source_meeting_id: string | null;
           target_requirement_id: string | null;
+          decision_id: string | null;
           title: string;
           original_scope_text: string | null;
           proposed_scope_text: string;
           classification: ScopeChangeClassification;
           impact_summary: string | null;
+          explanation: string | null;
+          evidence_quotes: Json;
+          effort_impact: string | null;
+          timeline_impact: string | null;
+          cost_impact: string | null;
+          dependency_impact: string | null;
+          impact_certainty: ImpactCertainty;
+          contradiction_details: string | null;
           ai_confidence: number | null;
           review_status: ApprovalStatus;
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          review_notes: string | null;
+          created_by: string | null;
           created_at: string;
           updated_at: string;
         };
         Insert: {
           id?: string;
+          organization_id: string;
           project_id: string;
           base_version_id?: string | null;
           source_meeting_id?: string | null;
           target_requirement_id?: string | null;
+          decision_id?: string | null;
           title: string;
           original_scope_text?: string | null;
           proposed_scope_text: string;
           classification?: ScopeChangeClassification;
           impact_summary?: string | null;
+          explanation?: string | null;
+          evidence_quotes?: Json;
+          effort_impact?: string | null;
+          timeline_impact?: string | null;
+          cost_impact?: string | null;
+          dependency_impact?: string | null;
+          impact_certainty?: ImpactCertainty;
+          contradiction_details?: string | null;
           ai_confidence?: number | null;
           review_status?: ApprovalStatus;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          review_notes?: string | null;
+          created_by?: string | null;
           created_at?: string;
           updated_at?: string;
         };
         Update: {
           id?: string;
+          organization_id?: string;
           project_id?: string;
           base_version_id?: string | null;
           source_meeting_id?: string | null;
           target_requirement_id?: string | null;
+          decision_id?: string | null;
           title?: string;
           original_scope_text?: string | null;
           proposed_scope_text?: string;
           classification?: ScopeChangeClassification;
           impact_summary?: string | null;
+          explanation?: string | null;
+          evidence_quotes?: Json;
+          effort_impact?: string | null;
+          timeline_impact?: string | null;
+          cost_impact?: string | null;
+          dependency_impact?: string | null;
+          impact_certainty?: ImpactCertainty;
+          contradiction_details?: string | null;
           ai_confidence?: number | null;
           review_status?: ApprovalStatus;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          review_notes?: string | null;
+          created_by?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1255,6 +1446,7 @@ export interface Database {
       scope_approvals: {
         Row: {
           id: string;
+          organization_id: string;
           project_id: string;
           scope_version_id: string | null;
           scope_change_id: string | null;
@@ -1267,6 +1459,7 @@ export interface Database {
         };
         Insert: {
           id?: string;
+          organization_id: string;
           project_id: string;
           scope_version_id?: string | null;
           scope_change_id?: string | null;
@@ -1279,6 +1472,7 @@ export interface Database {
         };
         Update: {
           id?: string;
+          organization_id?: string;
           project_id?: string;
           scope_version_id?: string | null;
           scope_change_id?: string | null;
@@ -1316,6 +1510,7 @@ export interface Database {
       clarification_questions: {
         Row: {
           id: string;
+          organization_id: string;
           project_id: string;
           requirement_id: string | null;
           meeting_id: string | null;
@@ -1323,11 +1518,16 @@ export interface Database {
           context: string | null;
           answer: string | null;
           status: ClarificationStatus;
+          asked_by: string | null;
+          answered_by: string | null;
+          answered_at: string | null;
+          deleted_at: string | null;
           created_at: string;
           updated_at: string;
         };
         Insert: {
           id?: string;
+          organization_id: string;
           project_id: string;
           requirement_id?: string | null;
           meeting_id?: string | null;
@@ -1335,11 +1535,16 @@ export interface Database {
           context?: string | null;
           answer?: string | null;
           status?: ClarificationStatus;
+          asked_by?: string | null;
+          answered_by?: string | null;
+          answered_at?: string | null;
+          deleted_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
         Update: {
           id?: string;
+          organization_id?: string;
           project_id?: string;
           requirement_id?: string | null;
           meeting_id?: string | null;
@@ -1347,6 +1552,10 @@ export interface Database {
           context?: string | null;
           answer?: string | null;
           status?: ClarificationStatus;
+          asked_by?: string | null;
+          answered_by?: string | null;
+          answered_at?: string | null;
+          deleted_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1414,6 +1623,23 @@ export interface Database {
       accept_organization_invitation: {
         Args: { raw_token_hash: string };
         Returns: Database['public']['Tables']['organization_invitations']['Row'];
+      };
+      lock_scope_version_with_approval: {
+        Args: {
+          target_project_id: string;
+          version_label: string;
+          snapshot: Json;
+          approval_notes?: string | null;
+        };
+        Returns: Database['public']['Tables']['scope_versions']['Row'];
+      };
+      review_scope_change_tx: {
+        Args: {
+          target_change_id: string;
+          next_review_status: ApprovalStatus;
+          next_notes?: string | null;
+        };
+        Returns: Database['public']['Tables']['scope_changes']['Row'];
       };
     };
     Enums: {

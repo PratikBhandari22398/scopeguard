@@ -9,7 +9,7 @@ export function FeatureStatusPill({
   labelOverride?: string;
 }) {
   if (status === 'implemented') {
-    return <Badge tone="sage">{labelOverride ?? 'Implemented'}</Badge>;
+    return <Badge tone="lavender">{labelOverride ?? 'Implemented'}</Badge>;
   }
   if (status === 'planned') {
     return <Badge tone="terracotta">{labelOverride ?? 'Planned · Not Connected'}</Badge>;

@@ -1,8 +1,13 @@
 import type {
+  ActionItemPriority,
   ActionItemStatus,
   ApprovalStatus,
+  ClarificationStatus,
+  DecisionLifecycleStatus,
   DecisionStatus,
+  DeliverableStatus,
   EvidenceAvailability,
+  ImpactCertainty,
   MeetingStatus,
   ProjectMemberRole,
   ProjectPriority,
@@ -198,4 +203,53 @@ export const ACTION_ITEM_STATUS_META: Record<
   in_progress: { label: 'In Progress', tone: 'beige' },
   blocked: { label: 'Blocked', tone: 'terracotta' },
   completed: { label: 'Completed', tone: 'sage' },
+};
+
+export const DECISION_LIFECYCLE_META: Record<
+  DecisionLifecycleStatus,
+  { label: string; tone: 'sage' | 'beige' | 'olive' | 'terracotta' }
+> = {
+  proposed: { label: 'Proposed', tone: 'olive' },
+  accepted: { label: 'Accepted', tone: 'sage' },
+  rejected: { label: 'Rejected', tone: 'terracotta' },
+  superseded: { label: 'Superseded', tone: 'beige' },
+};
+
+export const DELIVERABLE_STATUS_META: Record<
+  DeliverableStatus,
+  { label: string; tone: 'sage' | 'beige' | 'olive' | 'terracotta' }
+> = {
+  pending: { label: 'Pending', tone: 'beige' },
+  in_progress: { label: 'In Progress', tone: 'olive' },
+  completed: { label: 'Completed', tone: 'sage' },
+  blocked: { label: 'Blocked', tone: 'terracotta' },
+};
+
+export const ACTION_ITEM_PRIORITY_META: Record<
+  ActionItemPriority,
+  { label: string; tone: 'sage' | 'beige' | 'olive' | 'terracotta' }
+> = {
+  low: { label: 'Low', tone: 'beige' },
+  medium: { label: 'Medium', tone: 'olive' },
+  high: { label: 'High', tone: 'terracotta' },
+  critical: { label: 'Critical', tone: 'terracotta' },
+};
+
+export const IMPACT_CERTAINTY_META: Record<
+  ImpactCertainty,
+  { label: string; tone: 'sage' | 'beige' | 'olive' | 'terracotta' }
+> = {
+  measured: { label: 'Measured', tone: 'sage' },
+  estimated: { label: 'Estimated', tone: 'olive' },
+  unknown: { label: 'Unknown', tone: 'beige' },
+};
+
+export const CLARIFICATION_STATUS_META: Record<
+  ClarificationStatus,
+  { label: string; tone: 'sage' | 'beige' | 'olive' | 'terracotta' }
+> = {
+  open: { label: 'Open', tone: 'terracotta' },
+  sent_to_client: { label: 'Sent to Client', tone: 'olive' },
+  answered: { label: 'Answered', tone: 'beige' },
+  resolved: { label: 'Resolved', tone: 'sage' },
 };

@@ -4,7 +4,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { ListChecks, Search } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { buttonVariants } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { EmptyState } from '@/components/shared/empty-state';
@@ -17,11 +17,15 @@ import {
 import { formatConfidencePercent } from '@/lib/utils/format';
 import type { Project, Requirement, RequirementDashboardStats } from '@/types';
 import type { ApprovalStatus } from '@/types/database';
-import type { RequirementCategorySlug } from '@/types/requirement';
+
+const PAGE_SIZE = 25;
 
 interface RequirementsViewProps {
   initialItems: Requirement[];
   initialStats: RequirementDashboardStats;
+  initialPage?: number;
+  initialTotal?: number;
+  initialTotalPages?: number;
   projects: Project[];
   canWrite: boolean;
   loadError?: string | null;
@@ -30,12 +34,19 @@ interface RequirementsViewProps {
 export function RequirementsView({
   initialItems,
   initialStats,
+  initialPage = 1,
+  initialTotal = initialItems.length,
+  initialTotalPages = 1,
   projects,
   canWrite,
   loadError,
 }: RequirementsViewProps) {
   const [items, setItems] = React.useState<Requirement[]>(initialItems);
   const [stats, setStats] = React.useState<RequirementDashboardStats>(initialStats);
+  const [page, setPage] = React.useState(initialPage);
+  const [total, setTotal] = React.useState(initialTotal);
+  const [totalPages, setTotalPages] = React.useState(Math.max(1, initialTotalPages));
+  const [isLoadingPage, setIsLoadingPage] = React.useState(false);
   const [search, setSearch] = React.useState('');
   const [projectFilter, setProjectFilter] = React.useState('all');
   const [categoryFilter, setCategoryFilter] = React.useState('all');
@@ -44,6 +55,71 @@ export function RequirementsView({
     initialItems[0]?.id ?? null,
   );
   const [selectedDetail, setSelectedDetail] = React.useState<Requirement | null>(null);
+
+  const fetchRequirementsPage = React.useCallback(
+    async (
+      targetPage: number,
+      filters?: {
+        search?: string;
+        category?: string;
+        review?: 'all' | ApprovalStatus;
+      },
+    ) => {
+      setIsLoadingPage(true);
+      try {
+        const params = new URLSearchParams({
+          page: String(targetPage),
+          pageSize: String(PAGE_SIZE),
+          sortBy: 'newest',
+        });
+        const q = (filters?.search ?? search).trim();
+        const cat = filters?.category ?? categoryFilter;
+        const rev = filters?.review ?? reviewFilter;
+        if (q) params.set('search', q);
+        if (cat !== 'all') params.set('category', cat);
+        if (rev !== 'all') params.set('reviewStatus', rev);
+
+        const res = await fetch(`/api/requirements?${params.toString()}`, {
+          cache: 'no-store',
+        });
+        if (!res.ok) return;
+        const json = await res.json().catch(() => ({}));
+        if (Array.isArray(json.items)) {
+          setItems(json.items);
+          setSelectedId((prev) =>
+            json.items.some((r: Requirement) => r.id === prev)
+              ? prev
+              : (json.items[0]?.id ?? null),
+          );
+        }
+        if (json.stats) setStats(json.stats);
+        if (typeof json.page === 'number') setPage(json.page);
+        if (typeof json.total === 'number') setTotal(json.total);
+        if (typeof json.totalPages === 'number') {
+          setTotalPages(Math.max(1, json.totalPages));
+        }
+      } finally {
+        setIsLoadingPage(false);
+      }
+    },
+    [search, categoryFilter, reviewFilter],
+  );
+
+  const didMountRef = React.useRef(false);
+  React.useEffect(() => {
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
+    const timer = setTimeout(() => {
+      void fetchRequirementsPage(1, {
+        search,
+        category: categoryFilter,
+        review: reviewFilter,
+      });
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [search, categoryFilter, reviewFilter, fetchRequirementsPage]);
 
   const projectMap = React.useMemo(() => {
     const map = new Map<string, Project>();
@@ -95,14 +171,7 @@ export function RequirementsView({
   const handleUpdated = async (updated: Requirement) => {
     setSelectedDetail(updated);
     setItems((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
-    const res = await fetch('/api/requirements?pageSize=100', {
-      cache: 'no-store',
-    }).catch(() => null);
-    if (res?.ok) {
-      const json = await res.json().catch(() => ({}));
-      if (Array.isArray(json.items)) setItems(json.items);
-      if (json.stats) setStats(json.stats);
-    }
+    await fetchRequirementsPage(page);
   };
 
   return (
@@ -272,6 +341,34 @@ export function RequirementsView({
                 </button>
               );
             })}
+
+            {totalPages > 1 ? (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-beige bg-surface px-3 py-2.5 text-xs text-muted">
+                <span>
+                  Page {page} of {totalPages} · {total} total
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={page <= 1 || isLoadingPage}
+                    onClick={() => void fetchRequirementsPage(page - 1)}
+                  >
+                    Previous
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={page >= totalPages || isLoadingPage}
+                    onClick={() => void fetchRequirementsPage(page + 1)}
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
+            ) : null}
           </div>
 
           <div className="lg:col-span-3">

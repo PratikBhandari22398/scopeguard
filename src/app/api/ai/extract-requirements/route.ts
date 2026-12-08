@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { requireActiveOrgApiAuth } from '@/lib/auth/api-guard';
 import { extractRequirementsRequestSchema } from '@/lib/validations/ai';
 import {
   notImplementedResponse,
@@ -6,6 +7,9 @@ import {
 } from '@/lib/utils/api-response';
 
 export async function POST(request: NextRequest) {
+  const auth = await requireActiveOrgApiAuth();
+  if (!auth.ok) return auth.response;
+
   let body: unknown;
   try {
     body = await request.json();

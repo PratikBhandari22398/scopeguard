@@ -25,7 +25,12 @@ export function AppShell({
   return (
     <div className="flex min-h-dvh bg-canvas text-charcoal">
       <Sidebar activeOrganization={activeOrganization} />
-      <MobileNavDrawer open={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
+      <MobileNavDrawer
+        open={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        memberships={memberships}
+        activeOrganization={activeOrganization}
+      />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar
           mobileMenuOpen={mobileMenuOpen}
