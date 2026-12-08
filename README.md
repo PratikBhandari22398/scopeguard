@@ -2,94 +2,137 @@
 
 > **Your project's memory. Your scope's protection.**
 
-ScopeGuard helps software agencies, freelancers, and project teams turn client conversations into clear, verified requirements, preserve important decisions, and protect approved scope baselines from scope creep.
+ScopeGuard is an AI-powered project scope intelligence workspace for software agencies, freelancers, consultants, and delivery teams. It turns client conversations into traceable requirements, preserves decisions, and compares new requests against an approved scope baseline.
 
----
+**The key question:** Did we agree to this, and where is the evidence?
 
-## Problem & Solution
+## Product workflow
 
-- **The Problem**: Critical scope agreements get buried in meeting calls, emails, and scattered notes. Teams absorb unpaid work or face client disputes when nobody can prove what was agreed.
-- **The Solution**: ScopeGuard ingests meeting transcripts, extracts grounded requirements and decisions with verbatim speaker quotes, enforces a strict separation between **AI Confidence**, **Human Review**, and **Client Approval**, and compares new incoming requests against locked scope baselines.
+```mermaid
+flowchart TD
+ A[Create workspace] --> B[Create project]
+ B --> C[Add meeting and transcript]
+ C --> D[Validate and store source]
+ D --> E[Gemini extracts requirements and evidence]
+ E --> F[Human reviews extracted items]
+ F --> G[Record decisions and clarifications]
+ G --> H[Prepare and lock approved scope baseline]
+ H --> I[Compare incoming client request]
+ I --> J{Scope change?}
+ J -->|No| K[Record clarification / existing scope]
+ J -->|Yes| L[Assess effort, time, cost and dependencies]
+ L --> M[Authorized review and approval]
+ K --> N[Refresh living project brief]
+ M --> O[Update deliverables and action items]
+ O --> N
+```
 
----
+See [Flow Diagrams](docs/FLOW_DIAGRAMS.md) for the full product and engineering workflow collection.
 
-## Core Features
+## System architecture
 
-- **Multi-Tenant Organizations & RBAC**: Workspace onboarding, team invitations, organization switching, and role permissions (`owner`, `admin`, `member`, `viewer`; project `lead`, `editor`, `viewer`).
-- **Projects & Meetings**: Full project lifecycle, manual meeting creation, and multi-format transcript upload (`.txt`, `.md`, `.vtt`, `.srt`, `.docx`, `.json`).
-- **Gemini AI Requirement & Evidence Extraction**: Server-side extraction via `@google/genai` (`GEMINI_MODEL=gemini-3.5-flash-lite`) with verbatim quote verification, speaker/timestamp references, deduplication, and cross-meeting contradiction detection.
-- **Decision Log**: Record or extract project decisions with `proposed` → `accepted` / `rejected` / `superseded` lifecycle and append-only `decision_history`.
-- **Scope Baselines & Change Intelligence**: Lock immutable `scope_versions`, compare incoming requests against the active baseline, inspect effort/timeline/cost/dependency impact with certainty labels (`measured`, `estimated`, `unknown`), and record approvals via `scope_approvals`.
-- **Deliverables & Acceptance Criteria**: Track deliverables, owners, due dates, and interactive acceptance criteria with automatic progress calculation.
-- **Action Items**: Extract follow-ups from meeting transcripts or manage them manually with priority and overdue indicators.
-- **Living Project Brief & Clarifications**: Dynamically generated database-backed brief with client clarification tracking and print/PDF export.
+Browser requests pass through authenticated Next.js route handlers, validation and authorization, domain services, and Supabase repositories. PostgreSQL RLS is the final tenant boundary. Gemini is called only from server-side code.
 
----
+```mermaid
+flowchart TB
+ subgraph FE[Presentation]
+  UI[Next.js App Router / React]
+  Forms[Forms, dialogs, tabs and navigation]
+  UI --- Forms
+ end
+ subgraph APP[Application]
+  MW[Session middleware]
+  API[API handlers + Zod validation]
+  RBAC[Organization and project authorization]
+  SVC[Domain services]
+  REPO[Supabase repositories]
+  UI --> MW --> API --> RBAC --> SVC --> REPO
+ end
+ subgraph DATA[Data and integrations]
+  AUTH[Supabase Auth]
+  DB[(PostgreSQL + RLS + RPCs)]
+  STORAGE[Private meeting-sources bucket]
+  AI[Server-side Gemini provider]
+  GEM[Google Gemini API]
+  AUTH -. session .-> MW
+  REPO --> DB
+  REPO --> STORAGE
+  SVC --> AI --> GEM
+ end
+```
 
-## Visual Verification & Screenshots
+### Architecture principles
+1. Tenant isolation is checked by application authorization and enforced by database RLS.
+2. Business rules, privileged operations, and AI credentials remain server-side.
+3. Extracted claims retain traceable source evidence; quotes must not be fabricated.
+4. AI confidence, human review, and stakeholder approval are separate states.
+5. Decisions and approved scope versions preserve history.
+6. Inputs and model output are validated before persistence.
 
-Headless Chrome CDP screenshots (`home-1440.png`, `home-390.png`, `login-1440.png`, `login-390.png`) were captured and verified across `1440px`, `1280px`, `768px`, `390px`, and `360px` viewports with zero horizontal overflow and zero console/network errors. See [UI_UX_AND_BROWSER_AUDIT.md](docs/UI_UX_AND_BROWSER_AUDIT.md).
+## Problem and solution
 
----
+Project scope is scattered across calls, meeting notes, messages, and documents. ScopeGuard creates one traceable workspace to capture transcripts, extract grounded requirements, track decisions, protect approved baselines, assess changes, and coordinate delivery.
 
-## Technology Stack
+## Core modules
 
-- **Framework**: Next.js 16.5.0 (App Router, Turbopack), React 19, TypeScript (strict mode)
-- **Styling & UI**: Tailwind CSS v4, Lucide icons, React Hook Form + Zod
-- **Database, Auth & Storage**: Supabase (PostgreSQL, Row-Level Security, Supabase Auth, Supabase Storage)
-- **AI**: Google Gemini API via `@google/genai` (server-side only)
-- **Testing**: Vitest, React Testing Library, Chrome CDP verification
+| Module | Responsibility |
+|---|---|
+| Organizations and access | Workspace onboarding, invitations, organization and project roles |
+| Projects | Project lifecycle and membership |
+| Meetings | Meeting records and transcript/source ingestion |
+| Requirements and evidence | Structured requirements, source quotes, speaker/time context, review |
+| Decisions | Decision lifecycle and history |
+| Scope baselines and changes | Approved snapshots, comparison, impact and approval |
+| Deliverables | Owners, due dates, acceptance criteria and progress |
+| Action items | Follow-ups, priorities, owners and overdue work |
+| Project brief | Aggregated project context and clarification questions |
 
----
+## Trust and approval model
 
-## Architecture Overview
+AI confidence is a model estimate, not proof. Evidence status describes whether a quote is grounded in the source. Human review is a team decision. Client/stakeholder approval must be explicit and is never inferred from AI output.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DATABASE.md](docs/DATABASE.md) for full architecture and ER diagrams.
+## Technology stack
 
-- **Presentation**: Next.js App Router pages (`src/app/`) and client components (`src/components/`)
-- **API Layer**: Authenticated Route Handlers (`src/app/api/`) enforcing Zod validation and `requireActiveOrgApiAuth()`
-- **Services & Repositories**: Domain services (`src/services/`) and Supabase repositories (`src/repositories/`)
-- **Database Security**: PostgreSQL RLS + `SECURITY DEFINER` RPCs (`create_organization_with_owner`, `accept_organization_invitation`, `lock_scope_version_with_approval`, `review_scope_change_tx`)
+- Next.js App Router, React, TypeScript strict mode
+- Tailwind CSS, Lucide icons, React Hook Form, Zod
+- Next.js Route Handlers, domain services and repositories
+- Supabase Auth, PostgreSQL, Row-Level Security and Storage
+- Google Gemini through server-side @google/genai
+- Vitest, React Testing Library, project validation and browser checks
+- Vercel deployment target
 
----
+## Local development
 
-## Installation & Local Development
-
-### Prerequisites
-
-- Node.js `>= 20` and `npm`
-- A Supabase project with migrations `000001`–`000007` applied
-- A Google Gemini API key
-
-### Setup
+Prerequisites: Node.js 20+, npm, a Supabase project, and a Gemini API key for AI analysis.
 
 ```bash
 git clone https://github.com/PratikBhandari22398/scopeguard.git
 cd scopeguard
 npm install
 cp .env.example .env.local
-```
-
-Configure `.env.local`:
-
-| Variable                               | Required     | Scope       | Description                                                            |
-| :------------------------------------- | :----------- | :---------- | :--------------------------------------------------------------------- |
-| `NEXT_PUBLIC_APP_URL`                  | Yes          | Public      | App origin (e.g., `http://localhost:3000`)                             |
-| `NEXT_PUBLIC_SUPABASE_URL`             | Yes          | Public      | Supabase project URL                                                   |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Yes          | Public      | Supabase publishable/anon key                                          |
-| `GEMINI_API_KEY`                       | Yes (for AI) | Server-only | Google Gemini API key                                                  |
-| `GEMINI_MODEL`                         | Optional     | Server-only | Defaults to `gemini-2.5-flash` (verified with `gemini-3.5-flash-lite`) |
-| `SUPABASE_SERVICE_ROLE_KEY`            | Optional     | Server-only | Required only for automated admin/email dispatch                       |
-
-Run locally:
-
-```bash
 npm run dev
 ```
 
----
+The app normally runs at http://localhost:3000.
 
-## Testing & Verification
+## Environment variables
+
+| Variable | Required | Exposure | Purpose |
+|---|---|---|---|
+| NEXT_PUBLIC_APP_URL | Yes | Public | Application origin |
+| NEXT_PUBLIC_SUPABASE_URL | Yes | Public | Supabase project URL |
+| NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY | Yes | Public | Publishable/anon key |
+| GEMINI_API_KEY | For AI | Server-only | Gemini API key |
+| GEMINI_MODEL | Optional | Server-only | Verified model setting: gemini-3.5-flash-lite |
+| SUPABASE_SERVICE_ROLE_KEY | Only for separately required admin workflows | Highly privileged, server-only | Never expose in browser code |
+
+Never commit .env.local or prefix server secrets with NEXT_PUBLIC_. Do not paste credentials into source control or chat.
+
+## Database and migrations
+
+Schema changes are versioned in supabase/migrations/ through 20261207000007. Inspect remote migration history before applying changes; do not blindly rerun migrations already applied. See [Database Design](docs/DATABASE.md).
+
+## Quality checks
 
 ```bash
 npm run format:check
@@ -98,20 +141,38 @@ npm run lint
 npm test
 npm run validate:project
 npm run build
-npx tsx scripts/smoke-gemini.ts
 ```
 
-See [docs/TESTING.md](docs/TESTING.md) for detailed test coverage and browser verification instructions.
-
----
+The recorded release audit reports these checks passing (29 test files / 124 tests at that audit). See [Testing](docs/TESTING.md) and [Final Release Audit](docs/FINAL_RELEASE_AUDIT.md) for scope and outstanding manual verification.
 
 ## Deployment
 
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for step-by-step Vercel + Supabase deployment instructions.
+Vercel is the intended application host; Supabase provides auth, database, and storage. Configure production environment variables in Vercel, verify Supabase Auth redirect URLs and migration state, deploy the intended branch, then run production smoke tests. Follow [Deployment Guide](docs/DEPLOYMENT.md). A Git push or local build does not itself prove production deployment.
 
----
+## Documentation
 
-## Security & Contributing
+| Document | Contents |
+|---|---|
+| [Project Overview](docs/PROJECT_OVERVIEW.md) | Goals, target users and modules |
+| [System Architecture](docs/ARCHITECTURE.md) | Layers, request lifecycle, auth and RBAC |
+| [Flow Diagrams](docs/FLOW_DIAGRAMS.md) | Product and engineering Mermaid diagrams |
+| [Database](docs/DATABASE.md) | Schema, relationships and tenancy |
+| [API Reference](docs/API_REFERENCE.md) | Route inventory and access rules |
+| [AI Pipeline](docs/AI_PIPELINE.md) | Extraction, grounding and review |
+| [Security](docs/SECURITY.md) | RLS, secrets, uploads and threat boundaries |
+| [User Guide](docs/USER_GUIDE.md) | Workspace and project workflows |
+| [Testing](docs/TESTING.md) | Automated and browser verification |
+| [Deployment](docs/DEPLOYMENT.md) | Supabase and Vercel procedure |
+| [Test Accounts](docs/TEST_ACCOUNTS.md) | Local/staging test-account guidance |
+| [Final Release Audit](docs/FINAL_RELEASE_AUDIT.md) | Verification status and limitations |
+| [Release Report](docs/RELEASE_REPORT.md) | Release summary |
 
-- **Security**: Multi-tenant RLS isolation, server-only AI keys, DB-level protection on `client_approval_status`, upload MIME/size enforcement, and strict Zod input validation. See [docs/SECURITY.md](docs/SECURITY.md).
-- **Contributing**: See [.github/CONTRIBUTING.md](.github/CONTRIBUTING.md).
+## Current boundaries
+
+- Google Meet auto-join and live capture are deferred; current ingestion uses user-provided transcripts and source files.
+- Automatic audio transcription is deferred.
+- AI suggestions do not replace contracts or explicit stakeholder approval.
+- Authenticated end-to-end verification of every role and all workflows remains a manual release checklist item where verified test accounts are unavailable.
+- Production deployment must be verified separately from repository and local test status.
+
+Repository: https://github.com/PratikBhandari22398/scopeguard
