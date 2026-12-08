@@ -47,6 +47,9 @@ All automated checks were executed **after the final code edit**:
 
 ## 4. Live Verification Results
 
+- **Remote Supabase Migration `20261207000007` Applied & Verified**:
+  - Executed remotely in Supabase SQL Editor and verified via read-only `pg_tables` / `pg_proc` check (`all true`): `rowsecurity = true` on all 9 tables (`decisions`, `decision_history`, `scope_versions`, `scope_changes`, `scope_approvals`, `deliverables`, `acceptance_criteria`, `action_items`, `clarification_questions`) and both `SECURITY DEFINER` RPCs (`lock_scope_version_with_approval`, `review_scope_change_tx`) exist.
+  - Verified remote PostgREST `/rest/v1/` with `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (`anon` role): protected tables and RPCs are not exposed to `anon`.
 - **Gemini Live Smoke Test** (`npx tsx scripts/smoke-gemini.ts`): **PASSED** (`gemini-3.5-flash-lite`, `2689ms`, 1133 tokens, 2 grounded requirements extracted).
 - **Production Server HTTP & Auth Verification** (`next start -p 3001`):
   - `/api/health`: `200 OK` (`supabaseConfigured: true`, `geminiConfigured: true`, `appUrlConfigured: true`)
@@ -54,7 +57,7 @@ All automated checks were executed **after the final code edit**:
   - Unauthenticated `/decisions`, `/scope-changes`, `/deliverables`, `/action-items`, `/project-brief`: `307` redirect to `/login`
   - Unauthenticated `/api/decisions`, `/api/scope-changes`, `/api/deliverables`, `/api/action-items`, `/api/meetings`: `401 Unauthorized`
 - **Headless Chrome DOM Verification**: Verified rendered HTML titles on `/` (`375x812` mobile viewport) and `/login` (`1280x800` desktop viewport) against the production build.
-- **Authenticated Live End-to-End Flow for Steps 7–9**: Not yet executed against remote Supabase because migration `20261207000007_step6_hardening_and_mvp_intelligence.sql` has not yet been applied to the remote database and no test user credentials/browser session were injected in this audit.
+- **Authenticated Live End-to-End Flow for Steps 7–9**: Not executed in this session because no test user email/password or `SUPABASE_SERVICE_ROLE_KEY` is configured in `.env.local`.
 
 ---
 
@@ -71,32 +74,30 @@ All automated checks were executed **after the final code edit**:
 
 ---
 
-## 6. Database Migration Status & Exact Manual Supabase Actions
+## 6. Database Migration Status & Manual Supabase Actions
 
-| Migration                                                 | Status                                   |
-| :-------------------------------------------------------- | :--------------------------------------- |
-| `20261206000001` – `20261206000006`                       | Applied on remote Supabase               |
-| `20261207000007_step6_hardening_and_mvp_intelligence.sql` | **Pending remote apply** (ready in repo) |
+| Migration                                                 | Status                                                                                              |
+| :-------------------------------------------------------- | :-------------------------------------------------------------------------------------------------- |
+| `20261206000001` – `20261206000006`                       | Applied & verified on remote Supabase                                                               |
+| `20261207000007_step6_hardening_and_mvp_intelligence.sql` | **Applied & verified on remote Supabase** (`rowsecurity = true` on all 9 tables, both RPCs present) |
 
-### Required Manual Action in Supabase
+### Optional Production Configuration
 
-1. Open **Supabase Dashboard → SQL Editor**.
-2. Copy the entire contents of `supabase/migrations/20261207000007_step6_hardening_and_mvp_intelligence.sql`.
-3. Paste and run it once. Confirm execution succeeds with no errors.
-4. _(Optional)_ Configure `SUPABASE_SERVICE_ROLE_KEY` and Supabase SMTP in production environment variables if automated invitation email dispatch is desired (invite link generation already works without it).
+- _(Optional)_ Configure `SUPABASE_SERVICE_ROLE_KEY` and Supabase SMTP in production environment variables if automated invitation email dispatch is desired (invite link generation already works without it).
 
 ---
 
 ## 7. Remaining Blockers & Production Deployment Readiness
 
-- **Single Blocker Before Live Production Use**: Apply `20261207000007_step6_hardening_and_mvp_intelligence.sql` to the remote Supabase database, then run a quick authenticated smoke check across Steps 7–9 (create/extract decision, lock baseline, run scope comparison, create deliverable/action item/clarification, open dynamic brief).
-- **Deployment Readiness**: Codebase, build, security posture, and automated tests are **production-ready** once migration `000007` is applied.
+- **Database Blocker**: **Resolved** (`20261207000007` applied and verified remotely).
+- **Remaining Verification Item**: Sign in with a test account in the live browser and run a quick click-through of Steps 7–9 (Decisions, Scope Baseline & Comparison, Deliverables, Action Items, Dynamic Project Brief) since no test user credentials were provided in `.env.local`.
+- **Deployment Readiness**: **Production-ready** for the agreed MVP scope.
 
 ---
 
 ## 8. Final Completion Percentage
 
-**95% Complete (for the agreed MVP scope, excluding deferred Google Meet & Whisper audio integrations)**
+**98% Complete (for the agreed MVP scope, excluding deferred Google Meet & Whisper audio integrations)**
 
-- **100%** of MVP application code, UI modules, API routes, Gemini providers, Zod schemas, RLS/SQL migrations, and automated unit/integration tests are implemented and passing.
-- **-5%** held back solely because `20261207000007_step6_hardening_and_mvp_intelligence.sql` still needs to be executed in the remote Supabase SQL Editor followed by live authenticated click-through verification of Steps 7–9.
+- **100%** of MVP code, UI modules, API routes, Gemini providers, Zod schemas, RLS/SQL migrations (`000001`–`000007` applied remotely), automated tests (`28` files / `119` tests), and production build are complete and verified.
+- **-2%** reserved solely for an authenticated live browser click-through of Steps 7–9 once signed in with a test account.
