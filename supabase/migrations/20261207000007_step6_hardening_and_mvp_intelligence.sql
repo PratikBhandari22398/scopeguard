@@ -23,6 +23,35 @@
 -- ==============================================================================
 
 -- ------------------------------------------------------------------------------
+-- 0. Preflight Enum Compatibility Check (read-only, non-destructive)
+-- ------------------------------------------------------------------------------
+do $$
+declare
+  missing_labels text[];
+begin
+  if to_regtype('public.approval_status') is null then
+    raise exception 'Required enum public.approval_status does not exist. Apply migrations 000001-000006 first.';
+  end if;
+
+  select array_agg(req_label)
+  into missing_labels
+  from unnest(array['draft', 'pending_review', 'approved', 'rejected']) as req_label
+  where not exists (
+    select 1
+    from pg_enum e
+    join pg_type t on t.oid = e.enumtypid
+    join pg_namespace n on n.oid = t.typnamespace
+    where n.nspname = 'public'
+      and t.typname = 'approval_status'
+      and e.enumlabel = req_label
+  );
+
+  if missing_labels is not null then
+    raise exception 'public.approval_status is missing required labels: %', missing_labels;
+  end if;
+end $$;
+
+-- ------------------------------------------------------------------------------
 -- 1. Step 6 Hardening: Trigger & Index Fixes
 -- ------------------------------------------------------------------------------
 create or replace function public.sync_ai_extraction_run_scope()
