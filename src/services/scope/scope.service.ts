@@ -341,10 +341,29 @@ export class ScopeService {
     input: { reviewStatus: ApprovalStatus; reviewNotes?: string | null },
   ): Promise<ScopeChange> {
     assertWriteAccess(actor.organizationRole);
-    return this.changeRepo.reviewChangeTx({
-      changeId,
-      reviewStatus: input.reviewStatus,
-      reviewNotes: input.reviewNotes,
-    });
+    try {
+      return await this.changeRepo.reviewChangeTx({
+        changeId,
+        reviewStatus: input.reviewStatus,
+        reviewNotes: input.reviewNotes,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to review scope change.';
+      const lower = msg.toLowerCase();
+      if (lower.includes('not found')) {
+        throw new DomainServiceError(
+          'SCOPE_CHANGE_NOT_FOUND',
+          'Scope change not found.',
+          404,
+        );
+      }
+      if (
+        lower.includes('insufficient permission') ||
+        lower.includes('only project leads')
+      ) {
+        throw new DomainServiceError('FORBIDDEN', msg, 403);
+      }
+      throw err;
+    }
   }
 }

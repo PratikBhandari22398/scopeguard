@@ -855,3 +855,16 @@ begin
   return updated_sc;
 end;
 $$;
+
+grant execute on function public.lock_scope_version_with_approval(
+  uuid,
+  text,
+  jsonb,
+  text
+) to authenticated;
+
+grant execute on function public.review_scope_change_tx(
+  uuid,
+  public.approval_status,
+  text
+) to authenticated;
