@@ -10,7 +10,6 @@ import {
   ArrowLeft,
   Calendar,
   CheckCircle2,
-  Clock,
   Loader2,
   Mail,
   ShieldAlert,
@@ -35,6 +34,12 @@ import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { ProjectMeetingsTab } from '@/components/meetings/project-meetings-tab';
 import { ProjectRequirementsTab } from '@/components/requirements/project-requirements-tab';
+import { ProjectDecisionsTab } from '@/components/decisions/project-decisions-tab';
+import { ProjectScopeChangesTab } from '@/components/scope-changes/project-scope-changes-tab';
+import { ProjectDeliverablesTab } from '@/components/deliverables/project-deliverables-tab';
+import { ProjectActionItemsTab } from '@/components/action-items/project-action-items-tab';
+import { ProjectBriefTab } from '@/components/shared/project-brief-tab';
+import type { Meeting } from '@/types';
 import {
   ALLOWED_PROJECT_STATUS_TRANSITIONS,
   PROJECT_MEMBER_ROLE_LABELS,
@@ -337,7 +342,29 @@ export function ProjectDetailWorkspace({
   const statusMeta = PROJECT_STATUS_META[project.status];
   const priorityMeta = PROJECT_PRIORITY_META[project.priority];
   const typeLabel = PROJECT_TYPE_LABELS[project.projectType] ?? project.projectType;
-  const activeTabConfig = WORKSPACE_TABS.find((t) => t.id === activeTab);
+  const [projectMeetings, setProjectMeetings] = React.useState<Meeting[]>([]);
+
+  React.useEffect(() => {
+    if (
+      activeTab !== 'decisions' &&
+      activeTab !== 'scope-changes' &&
+      activeTab !== 'action-items'
+    ) {
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/projects/${project.id}/meetings?pageSize=50`, { cache: 'no-store' })
+      .then(async (res) => {
+        const json = await res.json().catch(() => ({}));
+        if (!cancelled && res.ok && Array.isArray(json.items)) {
+          setProjectMeetings(json.items);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, project.id]);
 
   return (
     <div className="space-y-6">
@@ -1001,24 +1028,29 @@ export function ProjectDetailWorkspace({
         />
       ) : activeTab === 'requirements' ? (
         <ProjectRequirementsTab projectId={project.id} canWrite={canEdit} />
-      ) : (
-        <Card className="border-dashed bg-ivory/40">
-          <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-beige bg-surface text-olive">
-              <Clock className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <Badge tone="olive" className="mt-4">
-              Coming Soon · {activeTabConfig?.plannedStep}
-            </Badge>
-            <h2 className="mt-3 text-lg font-semibold text-charcoal">
-              {activeTabConfig?.label} Workspace Module
-            </h2>
-            <p className="mt-1.5 max-w-lg text-sm text-muted">
-              {activeTabConfig?.summary}
-            </p>
-          </CardContent>
-        </Card>
-      )}
+      ) : activeTab === 'decisions' ? (
+        <ProjectDecisionsTab
+          project={project}
+          meetings={projectMeetings}
+          canWrite={canEdit}
+        />
+      ) : activeTab === 'scope-changes' ? (
+        <ProjectScopeChangesTab
+          project={project}
+          meetings={projectMeetings}
+          canWrite={canEdit}
+        />
+      ) : activeTab === 'deliverables' ? (
+        <ProjectDeliverablesTab project={project} canWrite={canEdit} />
+      ) : activeTab === 'action-items' ? (
+        <ProjectActionItemsTab
+          project={project}
+          meetings={projectMeetings}
+          canWrite={canEdit}
+        />
+      ) : activeTab === 'project-brief' ? (
+        <ProjectBriefTab project={project} canWrite={canEdit} />
+      ) : null}
     </div>
   );
 }

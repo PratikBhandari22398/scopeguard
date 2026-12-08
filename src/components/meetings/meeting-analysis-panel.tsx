@@ -42,6 +42,9 @@ export function MeetingAnalysisPanel({
   const [runs, setRuns] = React.useState<AiExtractionRun[]>(initialRuns);
   const [loadingRuns, setLoadingRuns] = React.useState(initialRuns.length === 0);
   const [analyzing, setAnalyzing] = React.useState(false);
+  const [extractingKind, setExtractingKind] = React.useState<
+    'decisions' | 'action-items' | null
+  >(null);
   const [error, setError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
   const [extractedSummary, setExtractedSummary] = React.useState<{
@@ -71,7 +74,45 @@ export function MeetingAnalysisPanel({
   }, [meetingId]);
 
   const latestRun = runs[0] ?? null;
-  const canRun = canWrite && transcriptReady && transcriptLength >= 30 && !analyzing;
+  const canRun =
+    canWrite &&
+    transcriptReady &&
+    transcriptLength >= 30 &&
+    !analyzing &&
+    extractingKind === null;
+
+  const runSecondaryExtraction = async (kind: 'decisions' | 'action-items') => {
+    setError(null);
+    setNotice(null);
+    setExtractingKind(kind);
+    try {
+      const endpoint =
+        kind === 'decisions'
+          ? `/api/projects/${projectId}/decisions/extract`
+          : `/api/meetings/${meetingId}/extract-action-items`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:
+          kind === 'decisions'
+            ? JSON.stringify({ meetingId, includeRequirements: false })
+            : undefined,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data?.error?.message ?? `Failed to extract ${kind}.`);
+        return;
+      }
+      const createdCount = Array.isArray(data.created) ? data.created.length : 0;
+      const skipped =
+        typeof data.skippedDuplicates === 'number' ? data.skippedDuplicates : 0;
+      setNotice(
+        `Extracted ${createdCount} new ${kind === 'decisions' ? 'decision(s)' : 'action item(s)'} via ${data.model ?? 'Gemini'} (${skipped} duplicate(s) skipped).`,
+      );
+    } finally {
+      setExtractingKind(null);
+    }
+  };
 
   const runAnalysis = async (forceRerun = false) => {
     setError(null);
@@ -165,6 +206,30 @@ export function MeetingAnalysisPanel({
                 Re-run Extraction
               </Button>
             ) : null}
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!canRun}
+              onClick={() => void runSecondaryExtraction('decisions')}
+            >
+              {extractingKind === 'decisions'
+                ? 'Extracting Decisions...'
+                : 'Extract Decisions'}
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!canRun}
+              onClick={() => void runSecondaryExtraction('action-items')}
+            >
+              {extractingKind === 'action-items'
+                ? 'Extracting Actions...'
+                : 'Extract Action Items'}
+            </Button>
 
             <Button
               type="button"
