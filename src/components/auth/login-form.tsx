@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Loader2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -158,19 +158,27 @@ export function LoginForm({ supabaseConfigured }: { supabaseConfigured: boolean 
             )}
           </Button>
 
-          <p className="text-center text-xs text-muted">
-            New to ScopeGuard?{' '}
+          <div className="space-y-2 border-t border-beige pt-4">
             <Link
-              href={
-                nextPath !== '/dashboard'
-                  ? `/register?next=${encodeURIComponent(nextPath)}`
-                  : '/register'
-              }
-              className="font-medium text-charcoal underline-offset-4 hover:underline"
+              href="/demo"
+              className={buttonVariants({ variant: 'secondary', className: 'w-full' })}
             >
-              Create an account
+              Open Interactive Demo (No Account Needed)
             </Link>
-          </p>
+            <p className="text-center text-xs text-muted">
+              New to ScopeGuard?{' '}
+              <Link
+                href={
+                  nextPath !== '/dashboard'
+                    ? `/register?next=${encodeURIComponent(nextPath)}`
+                    : '/register'
+                }
+                className="font-medium text-charcoal underline-offset-4 hover:underline"
+              >
+                Create an account
+              </Link>
+            </p>
+          </div>
         </form>
       </CardContent>
     </Card>

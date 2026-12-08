@@ -112,26 +112,32 @@ export default function HomePage() {
 
               <div className="flex flex-wrap items-center gap-3.5">
                 <Link
-                  href="/register"
+                  href="/demo"
                   className={cn(
                     buttonVariants({ variant: 'default', size: 'lg' }),
                     'group hover-editorial-sm',
                   )}
                 >
-                  Get Started
+                  Try Live Demo
                   <ArrowRight
                     className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
                     aria-hidden="true"
                   />
                 </Link>
-                <a
-                  href="#how-it-works"
+                <Link
+                  href="/register"
                   className={cn(
                     buttonVariants({ variant: 'secondary', size: 'lg' }),
                     'hover-editorial-sm',
                   )}
                 >
-                  Explore ScopeGuard
+                  Get Started Free
+                </Link>
+                <a
+                  href="#how-it-works"
+                  className="text-sm font-semibold text-graphite underline-offset-4 transition-colors hover:text-deep-purple hover:underline"
+                >
+                  How It Works
                 </a>
               </div>
 
@@ -504,26 +510,26 @@ export default function HomePage() {
             </p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
               <Link
-                href="/register"
+                href="/demo"
                 className={cn(
                   buttonVariants({ variant: 'default', size: 'lg' }),
                   'group hover-editorial-sm',
                 )}
               >
-                Get Started
+                Try Live Demo (No Account)
                 <ArrowRight
                   className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
                   aria-hidden="true"
                 />
               </Link>
               <Link
-                href="/login"
+                href="/register"
                 className={cn(
                   buttonVariants({ variant: 'outline', size: 'lg' }),
                   'hover-editorial-sm',
                 )}
               >
-                Sign In to Workspace
+                Create Free Workspace
               </Link>
             </div>
           </div>
