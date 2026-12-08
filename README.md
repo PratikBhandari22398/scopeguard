@@ -224,6 +224,7 @@ flowchart TB
 ```
 
 ### Architecture principles
+
 1. Tenant isolation is checked by application authorization and enforced by database RLS.
 2. Business rules, privileged operations, and AI credentials remain server-side.
 3. Extracted claims retain traceable source evidence; quotes must not be fabricated.

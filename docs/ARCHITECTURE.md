@@ -3,6 +3,7 @@
 This guide explains the application boundaries, runtime request path, domain modules, data layer, AI integration, security model, and deployment topology. Source code, migrations, authorization helpers, and database policies remain authoritative.
 
 ## 1. Architecture principles
+
 - Layered responsibilities: UI → route handlers → domain services → repositories → infrastructure.
 - Authorization at multiple boundaries: application checks plus PostgreSQL RLS.
 - Least privilege: normal user workflows use the authenticated user's Supabase session.
@@ -12,6 +13,7 @@ This guide explains the application boundaries, runtime request path, domain mod
 - Preserve history: decisions and locked scope versions must not be silently overwritten.
 
 ## 2. High-level architecture
+
 ```mermaid
 flowchart TB
  subgraph B[Browser / Presentation]
@@ -43,17 +45,19 @@ flowchart TB
 ```
 
 ## 3. Layer responsibilities
-| Layer | Typical location | Responsibility | Boundary |
-|---|---|---|---|
-| Presentation | src/app/, src/components/ | Screens, forms, navigation, feedback | No secrets or direct Gemini calls |
-| Route handlers | src/app/api/ | HTTP parsing, auth, Zod validation, response mapping | Do not trust client org IDs |
-| Authorization | Auth/security helpers | User, organization, project membership and role checks | Fail closed |
-| Domain services | src/services/ | Business rules and workflow orchestration | No browser dependencies |
-| Repositories | src/repositories/ | Persistence and database mapping | Preserve tenant scoping and RLS |
-| AI providers | Server-side AI modules | Provider calls, parsing, retries and safe errors | Never log transcript or API key |
-| Database | supabase/migrations/ | Constraints, RLS, triggers and RPCs | Final tenant boundary |
+
+| Layer           | Typical location          | Responsibility                                         | Boundary                          |
+| --------------- | ------------------------- | ------------------------------------------------------ | --------------------------------- |
+| Presentation    | src/app/, src/components/ | Screens, forms, navigation, feedback                   | No secrets or direct Gemini calls |
+| Route handlers  | src/app/api/              | HTTP parsing, auth, Zod validation, response mapping   | Do not trust client org IDs       |
+| Authorization   | Auth/security helpers     | User, organization, project membership and role checks | Fail closed                       |
+| Domain services | src/services/             | Business rules and workflow orchestration              | No browser dependencies           |
+| Repositories    | src/repositories/         | Persistence and database mapping                       | Preserve tenant scoping and RLS   |
+| AI providers    | Server-side AI modules    | Provider calls, parsing, retries and safe errors       | Never log transcript or API key   |
+| Database        | supabase/migrations/      | Constraints, RLS, triggers and RPCs                    | Final tenant boundary             |
 
 ## 4. Request lifecycle
+
 ```mermaid
 sequenceDiagram
  autonumber
@@ -85,6 +89,7 @@ sequenceDiagram
 ```
 
 ## 5. Authentication and authorization
+
 ```mermaid
 flowchart TD
  Request[Incoming request] --> Config{Supabase configured?}
@@ -106,21 +111,23 @@ flowchart TD
 Organization roles include owner, admin, member, viewer; project roles include lead, editor, viewer. Exact permissions are defined by authorization helpers and [Security](SECURITY.md).
 
 ## 6. Domain modules and records
-| Domain | Responsibility | Main records |
-|---|---|---|
-| Organization | Workspace and membership | organizations, organization_members, invitations |
-| Project | Project lifecycle and access | projects, project_members |
-| Meeting | Meeting and source ingestion | meetings, private source objects |
-| Extraction | AI run and candidate requirements | ai_extraction_runs, requirements |
-| Evidence | Quote and source traceability | requirement_evidence |
-| Review | Human review state | requirement_reviews |
-| Decision | Decision lifecycle and audit trail | decisions, decision_history |
-| Scope | Baselines, changes and approvals | scope_versions, scope_changes, scope_approvals |
-| Delivery | Deliverables and acceptance | deliverables, acceptance_criteria |
-| Actions | Follow-up work | action_items |
-| Clarifications | Questions awaiting client context | clarification_questions |
+
+| Domain         | Responsibility                     | Main records                                     |
+| -------------- | ---------------------------------- | ------------------------------------------------ |
+| Organization   | Workspace and membership           | organizations, organization_members, invitations |
+| Project        | Project lifecycle and access       | projects, project_members                        |
+| Meeting        | Meeting and source ingestion       | meetings, private source objects                 |
+| Extraction     | AI run and candidate requirements  | ai_extraction_runs, requirements                 |
+| Evidence       | Quote and source traceability      | requirement_evidence                             |
+| Review         | Human review state                 | requirement_reviews                              |
+| Decision       | Decision lifecycle and audit trail | decisions, decision_history                      |
+| Scope          | Baselines, changes and approvals   | scope_versions, scope_changes, scope_approvals   |
+| Delivery       | Deliverables and acceptance        | deliverables, acceptance_criteria                |
+| Actions        | Follow-up work                     | action_items                                     |
+| Clarifications | Questions awaiting client context  | clarification_questions                          |
 
 ## 7. AI extraction boundary
+
 ```mermaid
 flowchart LR
  Source[Transcript and project context] --> Normalize[Normalize, size-check and chunk]
@@ -138,6 +145,7 @@ flowchart LR
 Model output is untrusted input. Validate it, verify proposed quotes against the original source, and never execute instructions embedded in a transcript. AI confidence is not evidence of approval. See [AI Pipeline](AI_PIPELINE.md).
 
 ## 8. Scope governance lifecycle
+
 ```mermaid
 stateDiagram-v2
  [*] --> Draft
@@ -156,6 +164,7 @@ stateDiagram-v2
 This is a conceptual lifecycle. Implemented transactional RPCs and database constraints determine actual allowed transitions.
 
 ## 9. Data and storage boundaries
+
 - PostgreSQL stores normalized workspace, project, requirement, decision, scope, delivery, and action data.
 - RLS limits records to the authenticated user's authorized organization/project context.
 - The meeting-sources bucket is private; file operations must be authorized against the related meeting/project.
@@ -163,6 +172,7 @@ This is a conceptual lifecycle. Implemented transactional RPCs and database cons
 - Inspect remote migration history before applying schema changes.
 
 ## 10. Deployment topology
+
 ```mermaid
 flowchart TB
  Browser[User browser] --> Vercel[Vercel Next.js deployment]
@@ -176,6 +186,7 @@ flowchart TB
 A production release requires configured environment variables, correct Supabase Auth URLs, verified migrations, deployment, and smoke tests. A Git push or local build does not prove production deployment.
 
 ## 11. Error handling
+
 - Invalid input returns a sanitized validation response.
 - Missing/invalid sessions return an authentication response.
 - Insufficient role or project access is denied.
@@ -183,6 +194,7 @@ A production release requires configured environment variables, correct Supabase
 - Never return stack traces, raw transcript content, credentials, or secrets to the browser.
 
 ## 12. Related documents
+
 - [Flow Diagrams](FLOW_DIAGRAMS.md)
 - [Database Design](DATABASE.md)
 - [API Reference](API_REFERENCE.md)
