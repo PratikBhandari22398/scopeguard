@@ -29,6 +29,7 @@
 1. **Unused Demo-Only Upload Dialog**: Removed `src/components/meetings/upload-transcript-dialog.tsx`, which was unreferenced and still imported static `DEMO_PROJECTS` with `isDemoData: true`.
 2. **Missing Explicit `GRANT EXECUTE` on New RPCs**: Added explicit `grant execute on function public.lock_scope_version_with_approval(...) to authenticated` and `grant execute on function public.review_scope_change_tx(...) to authenticated` to `supabase/migrations/20261207000007_step6_hardening_and_mvp_intelligence.sql`.
 3. **Scope Review Error Mapping**: Updated `ScopeService.reviewScopeChange` in `src/services/scope/scope.service.ts` so Postgres RPC authorization/not-found errors map cleanly to HTTP `403` / `404` `DomainServiceError` responses instead of HTTP `500`.
+4. **Deliverables Progress Sync**: Updated `SupabaseDeliverableRepository.update` in `src/repositories/deliverables/deliverable.repository.ts` so `deliverables.progress_percent` is recalculated and persisted in PostgreSQL whenever acceptance criteria are added or toggled, or when status transitions to `completed`.
 
 ---
 
@@ -39,7 +40,7 @@ All automated checks were executed **after the final code edit**:
 - `npm run format:check` (`prettier --check .`): **PASSED**
 - `npm run typecheck` (`tsc --noEmit`): **PASSED** (0 errors)
 - `npm run lint` (`eslint .`): **PASSED** (0 errors, 0 warnings)
-- `npm test` (`vitest run`): **PASSED** — **28 test files, 119 tests passed, 0 failed**
+- `npm test` (`vitest run`): **PASSED** — **29 test files, 124 tests passed, 0 failed**
 - `npm run validate:project` (`tsx scripts/validate-project.ts`): **PASSED**
 - `npm run build` (`next build`): **PASSED** — compiled all pages and API routes cleanly
 
@@ -55,7 +56,7 @@ All automated checks were executed **after the final code edit**:
   - `/api/health`: `200 OK` (`supabaseConfigured: true`, `geminiConfigured: true`, `appUrlConfigured: true`)
   - `/` and `/login`: `200 OK`
   - Unauthenticated `/decisions`, `/scope-changes`, `/deliverables`, `/action-items`, `/project-brief`: `307` redirect to `/login`
-  - Unauthenticated `/api/decisions`, `/api/scope-changes`, `/api/deliverables`, `/api/action-items`, `/api/meetings`: `401 Unauthorized`
+  - Unauthenticated `/api/decisions`, `/api/decisions/[id]`, `/api/projects/[id]/decisions`, `/api/projects/[id]/decisions/extract`, `/api/scope-changes`, `/api/ai/analyze-scope`, `/api/scope-changes/[id]/review`, `/api/projects/[id]/scope-versions`, `/api/projects/[id]/scope-changes`, `/api/deliverables`, `/api/deliverables/[id]`, `/api/projects/[id]/deliverables`, `/api/action-items`, `/api/action-items/[id]`, `/api/projects/[id]/action-items`, `/api/meetings/[id]/extract-action-items`, `/api/projects/[id]/brief`, `/api/projects/[id]/clarifications`, `/api/meetings`: `401 Unauthorized` (**LIVE VERIFIED** across all 25 tested endpoints)
 - **Headless Chrome DOM Verification**: Verified rendered HTML titles on `/` (`375x812` mobile viewport) and `/login` (`1280x800` desktop viewport) against the production build.
 - **Authenticated Live End-to-End Flow for Steps 7–9**: Not executed in this session because no test user email/password or `SUPABASE_SERVICE_ROLE_KEY` is configured in `.env.local`.
 
@@ -99,5 +100,5 @@ All automated checks were executed **after the final code edit**:
 
 **98% Complete (for the agreed MVP scope, excluding deferred Google Meet & Whisper audio integrations)**
 
-- **100%** of MVP code, UI modules, API routes, Gemini providers, Zod schemas, RLS/SQL migrations (`000001`–`000007` applied remotely), automated tests (`28` files / `119` tests), and production build are complete and verified.
+- **100%** of MVP code, UI modules, API routes, Gemini providers, Zod schemas, RLS/SQL migrations (`000001`–`000007` applied remotely), automated tests (`29` files / `124` tests), and production build are complete and verified.
 - **-2%** reserved solely for an authenticated live browser click-through of Steps 7–9 once signed in with a test account.

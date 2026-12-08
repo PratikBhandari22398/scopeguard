@@ -260,6 +260,10 @@ export class SupabaseDeliverableRepository {
       patch.progress_percent = input.progressPercent;
     if (input.approvalStatus !== undefined) patch.approval_status = input.approvalStatus;
 
+    if (input.status === 'completed' && input.progressPercent === undefined) {
+      patch.progress_percent = 100;
+    }
+
     if (Object.keys(patch).length > 0) {
       const { error } = await supabase
         .from('deliverables')
@@ -274,16 +278,19 @@ export class SupabaseDeliverableRepository {
     }
 
     if (input.addCriterionStatement) {
-      await supabase.from('acceptance_criteria').insert({
+      const { error: addErr } = await supabase.from('acceptance_criteria').insert({
         organization_id: existing.organizationId ?? input.organizationId,
         project_id: existing.projectId,
         deliverable_id: existing.id,
         statement: input.addCriterionStatement,
       });
+      if (addErr) {
+        throw new Error(`Failed to add acceptance criterion: ${addErr.message}`);
+      }
     }
 
     if (input.toggleCriterion) {
-      await supabase
+      const { error: toggleErr } = await supabase
         .from('acceptance_criteria')
         .update({
           is_met: input.toggleCriterion.isMet,
@@ -292,6 +299,30 @@ export class SupabaseDeliverableRepository {
         })
         .eq('deliverable_id', existing.id)
         .eq('id', input.toggleCriterion.id);
+      if (toggleErr) {
+        throw new Error(`Failed to update acceptance criterion: ${toggleErr.message}`);
+      }
+    }
+
+    if (
+      (input.addCriterionStatement || input.toggleCriterion) &&
+      input.progressPercent === undefined
+    ) {
+      const { data: allCriteria } = await supabase
+        .from('acceptance_criteria')
+        .select('is_met')
+        .eq('deliverable_id', existing.id);
+
+      const total = allCriteria?.length ?? 0;
+      if (total > 0) {
+        const met = (allCriteria ?? []).filter((c) => c.is_met).length;
+        const computed = Math.round((met / total) * 100);
+        await supabase
+          .from('deliverables')
+          .update({ progress_percent: computed })
+          .eq('organization_id', input.organizationId)
+          .eq('id', input.deliverableId);
+      }
     }
 
     return this.findById(input.organizationId, input.deliverableId);
