@@ -4,7 +4,7 @@
 
 ScopeGuard is an AI-assisted project scope intelligence platform for software agencies, freelancers, and delivery teams. It transforms raw client meeting transcripts into structured, evidence-grounded requirements, preserves an append-only decision log, locks approved scope baselines, and detects scope creep before unapproved work enters delivery.
 
----
+**The key question:** Did we agree to this, and where is the evidence?
 
 ## Table of Contents
 
@@ -28,7 +28,7 @@ ScopeGuard is an AI-assisted project scope intelligence platform for software ag
 18. [Documentation Index](#documentation-index)
 19. [Contributing & License](#contributing--license)
 
----
+See [Flow Diagrams](docs/FLOW_DIAGRAMS.md) for the full product and engineering workflow collection.
 
 ## Problem Statement & Why ScopeGuard Is Needed
 
@@ -195,9 +195,41 @@ flowchart LR
 - **Server-Only AI Secrets**: `GEMINI_API_KEY` is enforced server-only via `assertServerRuntime()` and sanitized from all error responses.
 - **Upload & Input Validation**: Strict Zod schemas on every endpoint and MIME/extension/size checks (`5 MB` transcripts, `10 MB` documents) on `meeting-sources` Storage uploads.
 
----
+```mermaid
+flowchart TB
+ subgraph FE[Presentation]
+  UI[Next.js App Router / React]
+  Forms[Forms, dialogs, tabs and navigation]
+  UI --- Forms
+ end
+ subgraph APP[Application]
+  MW[Session middleware]
+  API[API handlers + Zod validation]
+  RBAC[Organization and project authorization]
+  SVC[Domain services]
+  REPO[Supabase repositories]
+  UI --> MW --> API --> RBAC --> SVC --> REPO
+ end
+ subgraph DATA[Data and integrations]
+  AUTH[Supabase Auth]
+  DB[(PostgreSQL + RLS + RPCs)]
+  STORAGE[Private meeting-sources bucket]
+  AI[Server-side Gemini provider]
+  GEM[Google Gemini API]
+  AUTH -. session .-> MW
+  REPO --> DB
+  REPO --> STORAGE
+  SVC --> AI --> GEM
+ end
+```
 
-## Visual Verification & Screenshots
+### Architecture principles
+1. Tenant isolation is checked by application authorization and enforced by database RLS.
+2. Business rules, privileged operations, and AI credentials remain server-side.
+3. Extracted claims retain traceable source evidence; quotes must not be fabricated.
+4. AI confidence, human review, and stakeholder approval are separate states.
+5. Decisions and approved scope versions preserve history.
+6. Inputs and model output are validated before persistence.
 
 Verified in headless Google Chrome across `1440px`, `1280px`, `768px`, `390px`, and `360px` viewports (`0` console errors, `0` horizontal overflow):
 
@@ -209,16 +241,16 @@ Verified in headless Google Chrome across `1440px`, `1280px`, `768px`, `390px`, 
 | :-----------------------------------------------------: | :---------------------------------------------------: |
 | ![ScopeGuard Desktop Login](docs/assets/login-1440.png) | ![ScopeGuard Mobile Login](docs/assets/login-390.png) |
 
----
+Project scope is scattered across calls, meeting notes, messages, and documents. ScopeGuard creates one traceable workspace to capture transcripts, extract grounded requirements, track decisions, protect approved baselines, assess changes, and coordinate delivery.
 
-## Technology Stack
+## Core modules
 
 - **Frontend**: Next.js 16.5.0 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS v4, Lucide Icons, React Hook Form + Zod
 - **Backend & Data**: Supabase (PostgreSQL, Row-Level Security, Supabase Auth, Supabase Storage)
 - **AI**: Google Gemini API via `@google/genai` (`GEMINI_MODEL=gemini-3.5-flash-lite`)
 - **Testing & Tooling**: Vitest, React Testing Library, ESLint, Prettier, Chrome CDP
 
----
+## Trust and approval model
 
 ## API Overview & Testing Strategy
 
@@ -234,7 +266,7 @@ Verified in headless Google Chrome across `1440px`, `1280px`, `768px`, `390px`, 
   ```
 - **Current Automated Status**: `29` test files, `124` tests passing; `next build` passing; live Gemini smoke test passing (`gemini-3.5-flash-lite`).
 
----
+## Local development
 
 ## Installation, Configuration & Local Development
 
@@ -253,7 +285,7 @@ Verified in headless Google Chrome across `1440px`, `1280px`, `768px`, `390px`, 
    npm run dev
    ```
 
----
+The app normally runs at http://localhost:3000.
 
 ## Deployment Instructions
 
@@ -265,7 +297,7 @@ See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for complete Vercel + Supabase prod
 
 See [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md) for the full repository tree.
 
----
+## Documentation
 
 ## Limitations & Future Scope
 
