@@ -4,7 +4,10 @@ import { cn } from '@/lib/utils/cn';
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('rounded-xl border border-beige bg-surface text-charcoal', className)}
+      className={cn(
+        'rounded-xl border-2 border-charcoal bg-surface text-charcoal shadow-editorial',
+        className,
+      )}
       {...props}
     />
   );
@@ -23,7 +26,7 @@ export function CardTitle({
 }: React.HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h2
-      className={cn('text-base font-semibold tracking-tight text-charcoal', className)}
+      className={cn('text-base font-bold tracking-tight text-charcoal', className)}
       {...props}
     />
   );

@@ -31,10 +31,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable}`}>
-      <body className="bg-canvas text-charcoal font-sans antialiased selection:bg-sage selection:text-charcoal">
+      <body className="bg-canvas bg-dot-grid text-charcoal font-sans antialiased selection:bg-lavender selection:text-charcoal">
         <a
           href="#main-content"
-          className="visually-hidden fixed left-4 top-4 z-50 rounded-md bg-charcoal px-4 py-2 text-sm font-medium text-surface shadow-sm"
+          className="visually-hidden fixed left-4 top-4 z-50 rounded-lg border-2 border-charcoal bg-lavender px-4 py-2 text-sm font-bold text-charcoal shadow-editorial-sm"
         >
           Skip to main content
         </a>

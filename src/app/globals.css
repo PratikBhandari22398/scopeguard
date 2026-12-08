@@ -5,9 +5,13 @@
   --color-surface: #ffffff;
   --color-ivory: #f2f0e9;
   --color-charcoal: #252724;
+  --color-ink: #191a17;
   --color-graphite: #383a36;
-  --color-muted: #85847d;
-  --color-beige: #e8e3d9;
+  --color-muted: #6e6d67;
+  --color-beige: #ddd7cb;
+  --color-lavender: #dcd1fa;
+  --color-purple: #8063bd;
+  --color-deep-purple: #5d438f;
   --color-olive: #858b70;
   --color-sage: #dce2d5;
   --color-terracotta: #c98268;
@@ -29,7 +33,7 @@
   }
 
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid #252724;
+    outline: 2px solid #5d438f;
     outline-offset: 2px;
   }
 
@@ -40,13 +44,51 @@
   }
 }
 
+/* Handcrafted dotted canvas & offset editorial shadow utilities */
+.bg-dot-grid {
+  background-image: radial-gradient(rgba(37, 39, 36, 0.14) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.bg-dot-grid-sm {
+  background-image: radial-gradient(rgba(37, 39, 36, 0.12) 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+
+.shadow-editorial {
+  box-shadow: 4px 4px 0 0 #252724;
+}
+
+.shadow-editorial-sm {
+  box-shadow: 2px 2px 0 0 #252724;
+}
+
+.shadow-editorial-lavender {
+  box-shadow: 4px 4px 0 0 #8063bd;
+}
+
+.ticket-divider {
+  border-top: 2px dashed rgba(37, 39, 36, 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* Native <dialog> modal scroll-chaining prevention & editorial backdrop */
 dialog:modal {
   overscroll-behavior: contain;
 }
 
 dialog::backdrop {
-  background-color: rgba(37, 39, 36, 0.42);
+  background-color: rgba(25, 26, 23, 0.5);
   overflow: hidden;
   overscroll-behavior: contain;
 }

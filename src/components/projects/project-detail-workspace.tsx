@@ -368,59 +368,67 @@ export function ProjectDetailWorkspace({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 border-b border-beige pb-5 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-2">
-          <Link
-            href="/projects"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-charcoal"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            All Projects
-          </Link>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-semibold tracking-tight text-charcoal">
-              {project.name}
-            </h1>
-            <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
-            <Badge tone={priorityMeta.tone}>Priority: {priorityMeta.label}</Badge>
+      <div className="rounded-2xl border-2 border-charcoal bg-surface p-5 shadow-editorial">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-2.5">
+            <Link
+              href="/projects"
+              className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider text-muted hover:text-charcoal"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              All Projects
+            </Link>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-2xl font-extrabold tracking-tight text-charcoal sm:text-3xl">
+                {project.name}
+              </h1>
+              <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
+              <Badge tone={priorityMeta.tone}>Priority: {priorityMeta.label}</Badge>
+              <Badge tone={project.activeScopeVersionId ? 'lavender' : 'beige'}>
+                {project.activeScopeVersionId ? 'Baseline Locked' : 'No Baseline Yet'}
+              </Badge>
+            </div>
+            <p className="text-sm text-graphite">
+              Client:{' '}
+              <span className="font-bold text-charcoal">{project.clientName}</span> ·{' '}
+              {typeLabel} ·{' '}
+              <span className="font-mono text-xs text-muted">
+                {project.members?.length ?? 0} member(s)
+              </span>
+            </p>
           </div>
-          <p className="text-sm text-muted">
-            Client:{' '}
-            <span className="font-medium text-graphite">{project.clientName}</span> ·{' '}
-            {typeLabel}
-          </p>
-        </div>
 
-        {isProjectAdmin ? (
-          <div className="flex shrink-0 flex-wrap gap-2">
-            {project.status === 'archived' ? (
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={busyAction !== null}
-                onClick={() => handleStatusChange('active')}
-              >
-                <ArchiveRestore className="h-4 w-4" aria-hidden="true" />
-                Restore Project
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={busyAction !== null}
-                onClick={() => handleStatusChange('archived')}
-              >
-                <Archive className="h-4 w-4" aria-hidden="true" />
-                Archive
-              </Button>
-            )}
-          </div>
-        ) : null}
+          {isProjectAdmin ? (
+            <div className="flex shrink-0 flex-wrap gap-2">
+              {project.status === 'archived' ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={busyAction !== null}
+                  onClick={() => handleStatusChange('active')}
+                >
+                  <ArchiveRestore className="h-4 w-4" aria-hidden="true" />
+                  Restore Project
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={busyAction !== null}
+                  onClick={() => handleStatusChange('archived')}
+                >
+                  <Archive className="h-4 w-4" aria-hidden="true" />
+                  Archive
+                </Button>
+              )}
+            </div>
+          ) : null}
+        </div>
       </div>
 
       <nav
         aria-label="Project sections"
-        className="flex gap-1 overflow-x-auto border-b border-beige pb-1"
+        className="flex gap-2 overflow-x-auto border-b-2 border-charcoal pb-3"
       >
         {WORKSPACE_TABS.map((tab) => {
           const selected = activeTab === tab.id;
@@ -430,18 +438,13 @@ export function ProjectDetailWorkspace({
               type="button"
               onClick={() => setActiveTab(tab.id)}
               aria-current={selected ? 'page' : undefined}
-              className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors cursor-pointer ${
+              className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-bold transition-all cursor-pointer ${
                 selected
-                  ? 'border border-beige bg-surface text-charcoal'
-                  : 'text-muted hover:bg-ivory hover:text-charcoal'
+                  ? 'border-2 border-charcoal bg-lavender text-charcoal shadow-editorial-sm'
+                  : 'border-2 border-transparent text-graphite hover:border-charcoal/30 hover:bg-surface hover:text-charcoal'
               }`}
             >
               <span>{tab.label}</span>
-              {tab.plannedStep ? (
-                <span className="rounded bg-ivory px-1.5 py-0.5 text-[10px] font-medium text-muted">
-                  {tab.plannedStep}
-                </span>
-              ) : null}
             </button>
           );
         })}

@@ -167,11 +167,11 @@ export function MeetingAnalysisPanel({
 
   return (
     <Card>
-      <CardHeader className="border-b border-beige">
+      <CardHeader className="border-b-2 border-charcoal bg-lavender/25">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-olive" aria-hidden="true" />
+              <Sparkles className="h-4 w-4 text-deep-purple" aria-hidden="true" />
               AI Requirement &amp; Evidence Extraction (Gemini)
             </CardTitle>
             <CardDescription>
@@ -253,6 +253,24 @@ export function MeetingAnalysisPanel({
       </CardHeader>
 
       <CardContent className="space-y-4 pt-4">
+        {analyzing || extractingKind ? (
+          <div
+            role="status"
+            className="flex items-center gap-3 rounded-xl border-2 border-charcoal bg-lavender/45 px-4 py-3 text-xs font-semibold text-charcoal shadow-editorial-sm"
+          >
+            <Loader2
+              className="h-4 w-4 shrink-0 animate-spin text-deep-purple"
+              aria-hidden="true"
+            />
+            <span>
+              {analyzing
+                ? 'Analyzing transcript · Extracting requirements, finding verbatim evidence, and checking contradictions...'
+                : extractingKind === 'decisions'
+                  ? 'Extracting grounded project decisions and speaker evidence...'
+                  : 'Extracting follow-up action items, owners, and due dates...'}
+            </span>
+          </div>
+        ) : null}
         {!transcriptReady || transcriptLength < 30 ? (
           <p className="rounded-lg border border-beige bg-ivory/60 px-3 py-2 text-xs text-muted">
             {!canWrite
