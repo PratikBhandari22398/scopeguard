@@ -67,6 +67,81 @@
   box-shadow: 4px 4px 0 0 #8063bd;
 }
 
+/* Realistic tactile editorial hover states */
+.hover-editorial {
+  transition:
+    box-shadow 180ms ease-out,
+    background-color 180ms ease-out,
+    border-color 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hover-editorial {
+    transition:
+      translate 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 220ms ease-out,
+      background-color 180ms ease-out,
+      border-color 180ms ease-out;
+    transition-timing-function:
+      linear(0, 0.45 20%, 1.04 55%, 0.99 80%, 1), ease-out, ease-out, ease-out;
+  }
+
+  @media (hover: hover) {
+    .hover-editorial:hover {
+      translate: -2px -2px;
+      box-shadow: 6px 6px 0 0 #252724;
+    }
+  }
+}
+
+.hover-editorial-sm {
+  transition:
+    box-shadow 180ms ease-out,
+    background-color 180ms ease-out,
+    border-color 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hover-editorial-sm {
+    transition:
+      translate 200ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 200ms ease-out,
+      background-color 180ms ease-out,
+      border-color 180ms ease-out;
+  }
+
+  @media (hover: hover) {
+    .hover-editorial-sm:hover {
+      translate: -1.5px -1.5px;
+      box-shadow: 4px 4px 0 0 #252724;
+    }
+  }
+}
+
+.hover-editorial-tile {
+  transition:
+    box-shadow 180ms ease-out,
+    background-color 180ms ease-out,
+    border-color 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hover-editorial-tile {
+    transition:
+      translate 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 180ms ease-out,
+      background-color 180ms ease-out,
+      border-color 180ms ease-out;
+  }
+
+  @media (hover: hover) {
+    .hover-editorial-tile:hover {
+      translate: 0 -2px;
+      box-shadow: 3px 3px 0 0 #252724;
+    }
+  }
+}
+
 .ticket-divider {
   border-top: 2px dashed rgba(37, 39, 36, 0.22);
 }
