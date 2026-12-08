@@ -19,7 +19,7 @@ describe('API Contracts', () => {
     expect([401, 503]).toContain(res.status);
   });
 
-  it('returns 400 when AI extraction receives invalid UUIDs', async () => {
+  it('blocks unauthenticated POST /api/ai/extract-requirements (401 when configured, 503 when unconfigured)', async () => {
     const req = new NextRequest('http://localhost:3000/api/ai/extract-requirements', {
       method: 'POST',
       body: JSON.stringify({
@@ -31,10 +31,10 @@ describe('API Contracts', () => {
     });
 
     const res = await extractRequirementsPost(req);
-    expect(res.status).toBe(400);
+    expect([401, 503]).toContain(res.status);
   });
 
-  it('returns 501 Not Implemented (never fake success) on scaffolded AI extraction endpoint', async () => {
+  it('requires authentication even for valid-shape POST /api/ai/extract-requirements payloads', async () => {
     const req = new NextRequest('http://localhost:3000/api/ai/extract-requirements', {
       method: 'POST',
       body: JSON.stringify({
@@ -46,6 +46,6 @@ describe('API Contracts', () => {
     });
 
     const res = await extractRequirementsPost(req);
-    expect(res.status).toBe(501);
+    expect([401, 503]).toContain(res.status);
   });
 });
