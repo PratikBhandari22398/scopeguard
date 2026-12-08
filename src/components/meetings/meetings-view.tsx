@@ -9,6 +9,7 @@ import {
   FolderKanban,
   MessagesSquare,
   Plus,
+  Search,
   Users,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -20,6 +21,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { EmptyState } from '@/components/shared/empty-state';
 import { CreateMeetingDialog } from '@/components/meetings/create-meeting-dialog';
@@ -49,12 +51,50 @@ export function MeetingsView({
     projects[0]?.id ?? '',
   );
   const [createOpen, setCreateOpen] = React.useState(false);
+  const [searchQuery, setSearchQuery] = React.useState('');
+  const [projectFilter, setProjectFilter] = React.useState('all');
+  const [statusFilter, setStatusFilter] = React.useState('all');
+  const [sortBy, setSortBy] = React.useState<'newest' | 'oldest' | 'title'>('newest');
 
   const projectMap = React.useMemo(() => {
     const map = new Map<string, Project>();
     projects.forEach((p) => map.set(p.id, p));
     return map;
   }, [projects]);
+
+  const filteredMeetings = React.useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = initialMeetings.filter((meeting) => {
+      if (projectFilter !== 'all' && meeting.projectId !== projectFilter) {
+        return false;
+      }
+      const effectiveStatus = meeting.processingStatus ?? meeting.status;
+      if (statusFilter !== 'all' && effectiveStatus !== statusFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const projectName = projectMap.get(meeting.projectId)?.name ?? '';
+      return (
+        meeting.title.toLowerCase().includes(q) ||
+        (meeting.description ?? '').toLowerCase().includes(q) ||
+        (meeting.transcriptPreview ?? '').toLowerCase().includes(q) ||
+        projectName.toLowerCase().includes(q) ||
+        meeting.participants.some((p) => p.toLowerCase().includes(q))
+      );
+    });
+
+    return [...list].sort((a, b) => {
+      if (sortBy === 'title') {
+        return a.title.localeCompare(b.title);
+      }
+      const timeA = new Date(a.meetingDate ?? a.heldAt ?? a.createdAt).getTime();
+      const timeB = new Date(b.meetingDate ?? b.heldAt ?? b.createdAt).getTime();
+      return sortBy === 'oldest' ? timeA - timeB : timeB - timeA;
+    });
+  }, [initialMeetings, projectFilter, statusFilter, searchQuery, sortBy, projectMap]);
+
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 || projectFilter !== 'all' || statusFilter !== 'all';
 
   return (
     <div className="space-y-6">
@@ -69,12 +109,10 @@ export function MeetingsView({
 
       <div className="flex flex-col gap-3 rounded-xl border border-beige bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-sm font-medium text-charcoal">
-            Organization Meeting Directory
-          </p>
+          <p className="text-sm font-medium text-charcoal">Meeting History</p>
           <p className="text-xs text-muted">
-            Select a meeting to open its transcript viewer and source file ingestion
-            controls, or open a specific project&apos;s Meetings tab.
+            Open any meeting to upload transcripts, review AI summaries, and approve scope
+            changes.
           </p>
         </div>
 
@@ -99,6 +137,56 @@ export function MeetingsView({
           </div>
         ) : null}
       </div>
+
+      {initialMeetings.length > 0 ? (
+        <div className="grid gap-3 rounded-xl border border-beige bg-surface p-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted"
+              aria-hidden="true"
+            />
+            <Input
+              aria-label="Search meetings"
+              placeholder="Search title, attendee, transcript..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-8"
+            />
+          </div>
+          <Select
+            aria-label="Filter by project"
+            value={projectFilter}
+            onChange={(e) => setProjectFilter(e.target.value)}
+          >
+            <option value="all">All projects</option>
+            {projects.map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.name}
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label="Filter by status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+          >
+            <option value="all">All statuses</option>
+            <option value="pending">Pending transcript</option>
+            <option value="processing">Processing</option>
+            <option value="completed">Transcript ready</option>
+            <option value="failed">Failed</option>
+          </Select>
+          <Select
+            aria-label="Sort meetings"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as 'newest' | 'oldest' | 'title')}
+          >
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="title">Title (A–Z)</option>
+          </Select>
+        </div>
+      ) : null}
 
       {projects.length === 0 ? (
         <EmptyState
@@ -125,9 +213,28 @@ export function MeetingsView({
             ) : undefined
           }
         />
+      ) : filteredMeetings.length === 0 && hasActiveFilters ? (
+        <EmptyState
+          icon={Search}
+          title="No matching meetings"
+          description="Try clearing your search query or filters to see all meetings."
+          action={
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setSearchQuery('');
+                setProjectFilter('all');
+                setStatusFilter('all');
+              }}
+            >
+              Reset filters
+            </Button>
+          }
+        />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          {initialMeetings.map((meeting) => {
+          {filteredMeetings.map((meeting) => {
             const effectiveStatus = meeting.processingStatus ?? meeting.status;
             const statusMeta =
               MEETING_STATUS_META[effectiveStatus] ?? MEETING_STATUS_META.pending;

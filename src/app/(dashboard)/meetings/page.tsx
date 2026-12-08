@@ -57,10 +57,9 @@ export default async function MeetingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Meetings & Transcripts"
-        description="Manage project meetings, ingest transcripts (.txt, .vtt, .srt, .pdf, .docx), and inspect normalized records."
+        title="Meetings"
+        description="Manage project meetings, ingest transcripts, and extract scope intelligence."
         status="implemented"
-        statusLabel="Live Workspace · Step 5"
       />
       <MeetingsView
         initialMeetings={meetingsOutcome.data.items}

@@ -31,6 +31,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { CreateMeetingDialog } from '@/components/meetings/create-meeting-dialog';
 import { MeetingAnalysisPanel } from '@/components/meetings/meeting-analysis-panel';
+import { MeetingIntelligenceDashboard } from '@/components/meetings/meeting-intelligence-dashboard';
 import { TranscriptViewer } from '@/components/meetings/transcript-viewer';
 import {
   MEETING_PLATFORM_LABELS,
@@ -445,178 +446,202 @@ export function MeetingDetailView({
         </div>
       ) : null}
 
-      {/* Transcript Ingestion Studio */}
-      {canWrite ? (
-        <Card>
-          <CardHeader className="border-b border-beige">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <CardTitle>Transcript &amp; Source Ingestion</CardTitle>
-                <CardDescription>
-                  Upload transcript/document files (.txt, .vtt, .srt, .pdf, .docx) into
-                  private storage or paste transcript text directly. Audio uploads (.mp3,
-                  .wav, .m4a, .webm) stage securely for future transcription.
-                </CardDescription>
-              </div>
-
-              <div className="inline-flex rounded-lg border border-beige bg-ivory p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setIngestionMode('upload')}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                    ingestionMode === 'upload'
-                      ? 'bg-surface text-charcoal shadow-xs'
-                      : 'text-muted hover:text-charcoal'
-                  }`}
-                >
-                  <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
-                  Upload File
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIngestionMode('paste')}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                    ingestionMode === 'paste'
-                      ? 'bg-surface text-charcoal shadow-xs'
-                      : 'text-muted hover:text-charcoal'
-                  }`}
-                >
-                  <Type className="h-3.5 w-3.5" aria-hidden="true" />
-                  Paste Text
-                </button>
-              </div>
-            </div>
-          </CardHeader>
-
-          <CardContent className="pt-5">
-            {ingestionMode === 'upload' ? (
-              <div className="space-y-4">
-                <div className="rounded-xl border border-dashed border-olive/50 bg-ivory/40 p-5">
-                  <Label
-                    htmlFor="meeting-source-upload"
-                    className="block text-sm font-medium text-charcoal"
-                  >
-                    Select transcript, document, or audio file
-                  </Label>
-                  <p className="mt-1 text-xs text-muted">
-                    Supported: .txt, .vtt, .srt (max 5 MB) · .pdf, .docx (max 10 MB) ·
-                    .mp3, .wav, .m4a, .webm (max 50 MB, storage staged).
-                  </p>
-                  <input
-                    id="meeting-source-upload"
-                    type="file"
-                    accept=".txt,.vtt,.srt,.md,.json,.pdf,.docx,.mp3,.wav,.m4a,.webm"
-                    onChange={handleFileSelected}
-                    disabled={busyAction === 'upload'}
-                    className="mt-3 block w-full cursor-pointer rounded-lg border border-beige bg-surface p-2 text-xs text-graphite file:mr-3 file:rounded-md file:border-0 file:bg-ivory file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-charcoal"
-                  />
-
-                  {selectedFile ? (
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-beige bg-surface px-3 py-2 text-xs">
-                      <div className="flex items-center gap-2 text-charcoal">
-                        {selectedFile.name.match(/\.(mp3|wav|m4a|webm)$/i) ? (
-                          <FileAudio className="h-4 w-4 text-olive" aria-hidden="true" />
-                        ) : (
-                          <FileUp className="h-4 w-4 text-olive" aria-hidden="true" />
-                        )}
-                        <span className="font-medium">{selectedFile.name}</span>
-                        <span className="text-muted">
-                          ({formatFileSize(selectedFile.size)})
-                        </span>
-                      </div>
-
-                      <Button
-                        type="button"
-                        size="sm"
-                        disabled={busyAction === 'upload'}
-                        onClick={handleUploadSubmit}
-                      >
-                        {busyAction === 'upload' ? (
-                          <>
-                            <Loader2
-                              className="h-3.5 w-3.5 animate-spin"
-                              aria-hidden="true"
-                            />
-                            Processing...
-                          </>
-                        ) : (
-                          'Upload & Extract'
-                        )}
-                      </Button>
-                    </div>
-                  ) : null}
-
-                  {busyAction === 'upload' ? (
-                    <div className="mt-4 space-y-1.5">
-                      <div className="flex items-center justify-between text-xs text-muted">
-                        <span>{uploadStage || 'Processing upload...'}</span>
-                        <span>{uploadPercent}%</span>
-                      </div>
-                      <div
-                        role="progressbar"
-                        aria-valuenow={uploadPercent}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        className="h-2 w-full overflow-hidden rounded-full bg-beige"
-                      >
-                        <div
-                          className="h-full rounded-full bg-olive transition-all"
-                          style={{ width: `${uploadPercent}%` }}
-                        />
-                      </div>
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-            ) : (
-              <form onSubmit={handlePasteSubmit} className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="paste-transcript-editor">Meeting transcript text</Label>
-                  <p className="text-xs text-muted">
-                    Supports speaker prefixes (e.g., `[00:04:12] Client Lead: ...` or
-                    `Name: ...`) and plain multi-paragraph notes.
-                  </p>
-                  <Textarea
-                    id="paste-transcript-editor"
-                    rows={10}
-                    value={pasteText}
-                    onChange={(e) => setPasteText(e.target.value)}
-                    placeholder="Paste meeting transcript here..."
-                    className="font-mono text-xs"
-                  />
-                </div>
-                <div className="flex justify-end">
-                  <Button type="submit" disabled={busyAction === 'paste'}>
-                    {busyAction === 'paste' ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                        Normalizing...
-                      </>
-                    ) : (
-                      'Save & Normalize Transcript'
-                    )}
-                  </Button>
-                </div>
-              </form>
-            )}
-          </CardContent>
-        </Card>
-      ) : null}
-
-      <MeetingAnalysisPanel
+      <MeetingIntelligenceDashboard
         meetingId={meeting.id}
         projectId={meeting.projectId}
         transcriptReady={effectiveStatus === 'completed'}
         transcriptLength={(meeting.transcriptText ?? '').trim().length}
         canWrite={canWrite}
-      />
+        overviewSlot={
+          <>
+            {/* Transcript Ingestion Studio */}
+            {canWrite ? (
+              <Card>
+                <CardHeader className="border-b border-beige">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <CardTitle>Transcript &amp; Source Ingestion</CardTitle>
+                      <CardDescription>
+                        Upload transcript/document files (.txt, .vtt, .srt, .pdf, .docx)
+                        into private storage or paste transcript text directly. Audio
+                        uploads (.mp3, .wav, .m4a, .webm) stage securely for future
+                        transcription.
+                      </CardDescription>
+                    </div>
 
-      <TranscriptViewer
-        meetingId={meeting.id}
-        transcriptText={meeting.transcriptText ?? null}
-        parsedSegments={meeting.parsedSegments ?? []}
-        transcriptMetadata={meeting.transcriptMetadata ?? null}
-        sources={meeting.sources ?? []}
+                    <div className="inline-flex rounded-lg border border-beige bg-ivory p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setIngestionMode('upload')}
+                        className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                          ingestionMode === 'upload'
+                            ? 'bg-surface text-charcoal shadow-xs'
+                            : 'text-muted hover:text-charcoal'
+                        }`}
+                      >
+                        <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
+                        Upload File
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIngestionMode('paste')}
+                        className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                          ingestionMode === 'paste'
+                            ? 'bg-surface text-charcoal shadow-xs'
+                            : 'text-muted hover:text-charcoal'
+                        }`}
+                      >
+                        <Type className="h-3.5 w-3.5" aria-hidden="true" />
+                        Paste Text
+                      </button>
+                    </div>
+                  </div>
+                </CardHeader>
+
+                <CardContent className="pt-5">
+                  {ingestionMode === 'upload' ? (
+                    <div className="space-y-4">
+                      <div className="rounded-xl border border-dashed border-olive/50 bg-ivory/40 p-5">
+                        <Label
+                          htmlFor="meeting-source-upload"
+                          className="block text-sm font-medium text-charcoal"
+                        >
+                          Select transcript, document, or audio file
+                        </Label>
+                        <p className="mt-1 text-xs text-muted">
+                          Supported: .txt, .vtt, .srt (max 5 MB) · .pdf, .docx (max 10 MB)
+                          · .mp3, .wav, .m4a, .webm (max 50 MB, storage staged).
+                        </p>
+                        <input
+                          id="meeting-source-upload"
+                          type="file"
+                          accept=".txt,.vtt,.srt,.md,.json,.pdf,.docx,.mp3,.wav,.m4a,.webm"
+                          onChange={handleFileSelected}
+                          disabled={busyAction === 'upload'}
+                          className="mt-3 block w-full cursor-pointer rounded-lg border border-beige bg-surface p-2 text-xs text-graphite file:mr-3 file:rounded-md file:border-0 file:bg-ivory file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-charcoal"
+                        />
+
+                        {selectedFile ? (
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-beige bg-surface px-3 py-2 text-xs">
+                            <div className="flex items-center gap-2 text-charcoal">
+                              {selectedFile.name.match(/\.(mp3|wav|m4a|webm)$/i) ? (
+                                <FileAudio
+                                  className="h-4 w-4 text-olive"
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <FileUp
+                                  className="h-4 w-4 text-olive"
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <span className="font-medium">{selectedFile.name}</span>
+                              <span className="text-muted">
+                                ({formatFileSize(selectedFile.size)})
+                              </span>
+                            </div>
+
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={busyAction === 'upload'}
+                              onClick={handleUploadSubmit}
+                            >
+                              {busyAction === 'upload' ? (
+                                <>
+                                  <Loader2
+                                    className="h-3.5 w-3.5 animate-spin"
+                                    aria-hidden="true"
+                                  />
+                                  Processing...
+                                </>
+                              ) : (
+                                'Upload & Extract'
+                              )}
+                            </Button>
+                          </div>
+                        ) : null}
+
+                        {busyAction === 'upload' ? (
+                          <div className="mt-4 space-y-1.5">
+                            <div className="flex items-center justify-between text-xs text-muted">
+                              <span>{uploadStage || 'Processing upload...'}</span>
+                              <span>{uploadPercent}%</span>
+                            </div>
+                            <div
+                              role="progressbar"
+                              aria-valuenow={uploadPercent}
+                              aria-valuemin={0}
+                              aria-valuemax={100}
+                              className="h-2 w-full overflow-hidden rounded-full bg-beige"
+                            >
+                              <div
+                                className="h-full rounded-full bg-olive transition-all"
+                                style={{ width: `${uploadPercent}%` }}
+                              />
+                            </div>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  ) : (
+                    <form onSubmit={handlePasteSubmit} className="space-y-4">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="paste-transcript-editor">
+                          Meeting transcript text
+                        </Label>
+                        <p className="text-xs text-muted">
+                          Supports speaker prefixes (e.g., `[00:04:12] Client Lead: ...`
+                          or `Name: ...`) and plain multi-paragraph notes.
+                        </p>
+                        <Textarea
+                          id="paste-transcript-editor"
+                          rows={10}
+                          value={pasteText}
+                          onChange={(e) => setPasteText(e.target.value)}
+                          placeholder="Paste meeting transcript here..."
+                          className="font-mono text-xs"
+                        />
+                      </div>
+                      <div className="flex justify-end">
+                        <Button type="submit" disabled={busyAction === 'paste'}>
+                          {busyAction === 'paste' ? (
+                            <>
+                              <Loader2
+                                className="h-4 w-4 animate-spin"
+                                aria-hidden="true"
+                              />
+                              Normalizing...
+                            </>
+                          ) : (
+                            'Save & Normalize Transcript'
+                          )}
+                        </Button>
+                      </div>
+                    </form>
+                  )}
+                </CardContent>
+              </Card>
+            ) : null}
+
+            <MeetingAnalysisPanel
+              meetingId={meeting.id}
+              projectId={meeting.projectId}
+              transcriptReady={effectiveStatus === 'completed'}
+              transcriptLength={(meeting.transcriptText ?? '').trim().length}
+              canWrite={canWrite}
+            />
+          </>
+        }
+        transcriptSlot={
+          <TranscriptViewer
+            meetingId={meeting.id}
+            transcriptText={meeting.transcriptText ?? null}
+            parsedSegments={meeting.parsedSegments ?? []}
+            transcriptMetadata={meeting.transcriptMetadata ?? null}
+            sources={meeting.sources ?? []}
+          />
+        }
       />
 
       <CreateMeetingDialog
